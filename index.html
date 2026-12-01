@@ -498,7 +498,7 @@ const SAMPLE={
     {id:11,kind:'manual',place:'Wallet в Telegram',cur:'TON',amount:35},
     {id:12,kind:'manual',place:'Wallet в Telegram',cur:'USDT',amount:150}]};
 
-let S=null,hadLocal=false;
+let S=null,hadLocal=false,booted=false;
 try{S=JSON.parse(localStorage.getItem(KEY));hadLocal=!!S}catch(e){}
 if(!S){
   S=JSON.parse(JSON.stringify(SAMPLE));
@@ -522,7 +522,9 @@ const rub=n=>fmt(n)+' ₽';
 const fr=v=>v>=1000?fmt(v):v.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
 const qty=(n,c)=>n.toLocaleString('ru-RU',{maximumFractionDigits:['BTC','ETH'].includes(c)?6:2})+' '+(c==='USDTTON'?'USDT':c);
 const rate=c=>c==='RUB'||c==='JET'?1:num(S.rates[c==='USDTTON'?'USDT':c]);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(window.__cloudSave)window.__cloudSave(S)};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(window.__cloudSave)window.__cloudSave(S);
+  else if(booted&&!window.__applying){try{if(localStorage.getItem(KEY+'-uid'))localStorage.setItem(KEY+'-dirty','1')}catch(e){}}};
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 const MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 
@@ -1012,11 +1014,15 @@ $('refresh').onclick=refresh;
 }
 const norm=()=>{['banks','debts','crypto','inc','exp','spend','lims','goals'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{}};
 window.__app={key:KEY,hadLocal,get:()=>S,
-  set:d=>{S=d;norm();editing=null;render()},
+  set:d=>{window.__applying=true;S=d;norm();editing=null;render();window.__applying=false},
   sampleOnly:()=>[...S.banks,...S.debts].every(x=>/\(пример\)/.test(x.name))&&S.crypto.every(c=>c.id<=12)&&!S.inc.length&&!S.exp.length&&!S.spend.length&&!S.goals.length,
   empty:()=>({rates:{...S.rates},chg:{...S.chg},src:{...S.src},banks:[],debts:[],crypto:[],inc:[],exp:[],spend:[],lims:[],goals:[]})};
 render();
+booted=true;
 }
+</script>
+<script>
+if('serviceWorker' in navigator&&location.protocol==='https:'&&/\.github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
 <script type="module">
 /* аккаунт: вход и хранение данных в Firebase (работает на сайте github.io) */
@@ -1028,9 +1034,12 @@ const info=t=>{$('accInfo').textContent=t};
 let A,Au,F;
 try{[A,Au,F]=await Promise.all([import(U+'firebase-app.js'),import(U+'firebase-auth.js'),import(U+'firebase-firestore.js')])}catch(e){}
 if(!A||!app){
-  info('Вход в аккаунт работает только на вашем сайте (github.io). Здесь данные хранятся только на этом устройстве.');
+  info(/\.github\.io$/.test(location.hostname)
+    ?'Нет связи с сервером входа. Показаны данные, сохранённые на телефоне. Изменения отправятся в аккаунт при следующем подключении.'
+    :'Вход в аккаунт работает только на вашем сайте (github.io). Здесь данные хранятся только на этом устройстве.');
 }else{
-  const fa=A.initializeApp(cfg),auth=Au.getAuth(fa),db=F.getFirestore(fa);
+  const fa=A.initializeApp(cfg),auth=Au.getAuth(fa);
+  let db;try{db=F.initializeFirestore(fa,{localCache:F.persistentLocalCache()})}catch(e){db=F.getFirestore(fa)}
   auth.languageCode='ru';
   const ov=$('auth'),lg=document.querySelector('header.brand svg');
   if(lg){const c=lg.cloneNode(true);c.removeAttribute('role');$('authLogo').appendChild(c)}
@@ -1073,30 +1082,42 @@ if(!A||!app){
     catch(err){$('accMsg').textContent=errText(err)}};
   const flush=async()=>{
     if(!pending||!ref)return;const s=pending;pending=null;
-    try{await F.setDoc(ref,{data:JSON.stringify(s),updatedAt:F.serverTimestamp()});info('Вы вошли как '+email+'. Сохранено в аккаунт в '+hm()+'.')}
-    catch(e){pending=pending||s;info('Вы вошли как '+email+'. Нет связи: изменения сохранены на телефоне и отправятся при следующей правке.')}};
+    let done=false;
+    const w=F.setDoc(ref,{data:JSON.stringify(s),updatedAt:F.serverTimestamp()});
+    setTimeout(()=>{if(!done)info('Вы вошли как '+email+'. Нет связи с аккаунтом: изменения сохранены на телефоне и отправятся сами, когда связь появится.')},3000);
+    w.then(()=>{done=true;info('Вы вошли как '+email+'. Сохранено в аккаунт в '+hm()+'.')}).catch(()=>{done=true;info('Вы вошли как '+email+'. Не удалось сохранить в аккаунт. Изменения есть на телефоне.')})};
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(timer);flush()}});
   const lo=$('logout');
   lo.onclick=async()=>{
     if(!lo.dataset.ok){lo.dataset.ok=1;lo.textContent='Нажмите ещё раз, чтобы выйти';setTimeout(()=>{delete lo.dataset.ok;lo.textContent='Выйти из аккаунта'},3000);return}
     clearTimeout(timer);await flush();window.__cloudSave=null;
-    try{localStorage.removeItem(app.key)}catch(e){}
+    try{localStorage.removeItem(app.key);localStorage.removeItem(app.key+'-uid');localStorage.removeItem(app.key+'-dirty')}catch(e){}
     await Au.signOut(auth);location.reload()};
-  Au.onAuthStateChanged(auth,async user=>{
-    if(!user){ref=null;window.__cloudSave=null;ov.hidden=false;lo.hidden=true;$('linkG').hidden=true;$('accMsg').textContent='';info('Вход не выполнен.');return}
-    ov.hidden=true;lo.hidden=false;updLink(user);email=user.email||'';ref=F.doc(db,'users',user.uid);
-    info('Вы вошли как '+email+'. Загружаю данные…');
+  let retry=null;
+  const load=async user=>{
+    clearTimeout(retry);
     try{
       const snap=await F.getDoc(ref);
+      if(!auth.currentUser||auth.currentUser.uid!==user.uid)return;
       let first=null;
-      if(snap.exists()&&snap.data().data)app.set(JSON.parse(snap.data().data));
+      const lk=app.key,dirty=(()=>{try{return localStorage.getItem(lk+'-dirty')==='1'&&localStorage.getItem(lk+'-uid')===user.uid}catch(e){return false}})();
+      try{localStorage.setItem(lk+'-uid',user.uid);localStorage.removeItem(lk+'-dirty')}catch(e){}
+      if(dirty)first=app.get();
+      else if(snap.exists()&&snap.data().data)app.set(JSON.parse(snap.data().data));
       else{first=app.sampleOnly()?app.empty():app.get();app.set(first)}
       window.__cloudSave=s=>{pending=JSON.parse(JSON.stringify(s));clearTimeout(timer);timer=setTimeout(flush,800)};
       if(first){pending=first;await flush()}
-      else info('Вы вошли как '+email+'. Данные загружены из аккаунта.');
+      else info('Вы вошли как '+email+(snap.metadata.fromCache?'. Нет связи с аккаунтом: показаны данные, сохранённые на телефоне. Изменения отправятся сами, когда связь появится.':'. Данные загружены из аккаунта.'));
     }catch(e){
-      info('Не удалось загрузить данные из аккаунта. Проверьте интернет и откройте приложение заново. Пока изменения в аккаунт не сохраняются.');
+      info('Вы вошли как '+email+'. Нет связи с аккаунтом: показаны данные с телефона. Пробую подключиться снова…');
+      retry=setTimeout(()=>load(user),15000);
     }
+  };
+  Au.onAuthStateChanged(auth,user=>{
+    if(!user){clearTimeout(retry);ref=null;window.__cloudSave=null;ov.hidden=false;lo.hidden=true;$('linkG').hidden=true;$('accMsg').textContent='';info('Вход не выполнен.');return}
+    ov.hidden=true;lo.hidden=false;updLink(user);email=user.email||'';ref=F.doc(db,'users',user.uid);
+    info('Вы вошли как '+email+'. Загружаю данные…');
+    load(user);
   });
 }
 </script>
