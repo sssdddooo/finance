@@ -86,6 +86,7 @@ h1{font-size:28px;line-height:1.2;font-weight:500;letter-spacing:-.02em;margin:0
 .hfig{position:relative;height:200px;margin-top:6px}
 .hfig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .hfig text{font-size:12px;fill:var(--mute);font-family:inherit;font-variant-numeric:tabular-nums}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
 .chip{flex:none;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
 .chip.on{background:var(--pill);color:var(--pillink);border-color:var(--pill)}
 @media (hover:hover){.btn:hover{opacity:.88}nav button:hover{color:var(--ink)}.x:hover{color:var(--ink)}}
@@ -183,6 +184,7 @@ var rm=function(){if(sp.parentNode)sp.parentNode.removeChild(sp)};setTimeout(rm,
   <button class="on" data-t="sum">Обзор</button>
   <button data-t="bank">Банки</button>
   <button data-t="debt">Долги</button>
+  <button data-t="bud">Бюджет</button>
   <button data-t="cry">Крипта</button>
   <button data-t="more">Ещё</button>
 </div></nav>
@@ -295,6 +297,57 @@ var rm=function(){if(sp.parentNode)sp.parentNode.removeChild(sp)};setTimeout(rm,
   </div>
 </section>
 
+<!-- БЮДЖЕТ -->
+<section id="bud">
+  <h1 id="budTitle">Бюджет</h1>
+  <div class="col">
+    <div class="card hero dots">
+      <p class="lbl">Свободно после обязательных платежей</p>
+      <div class="big" id="buBig"></div>
+      <p class="lbl" style="margin-top:10px" id="buSub"></p>
+      <div class="share" id="buShare"></div>
+      <div class="stats" id="buStats"></div>
+    </div>
+    <div class="card">
+      <p class="head"><span id="buPayHead">Платежи месяца</span><span id="buLeft"></span></p>
+      <div id="buPays"></div>
+    </div>
+    <div class="card">
+      <p class="head"><span>По категориям</span><span id="buExpT"></span></p>
+      <div id="buCats"></div>
+    </div>
+    <div class="card">
+      <p class="head"><span>Доходы</span><span id="buIncT"></span></p>
+      <div id="buInc"></div>
+    </div>
+  </div>
+  <div class="col">
+    <form class="card" id="eForm">
+      <p class="head"><span>Добавить обязательный платёж</span></p>
+      <div class="presets" id="ePre"></div>
+      <div class="f"><p class="lbl">Название</p><input id="e-name" placeholder="Например: интернет" autocomplete="off"></div>
+      <div class="f"><p class="lbl">Категория</p><select id="e-cat"></select></div>
+      <div class="g2 f">
+        <div><p class="lbl">Сумма в месяц, ₽</p><input id="e-amount" inputmode="decimal" placeholder="0"></div>
+        <div><p class="lbl">День оплаты</p><input id="e-day" inputmode="numeric" placeholder="1–31"></div>
+      </div>
+      <button class="btn mt" type="submit">Добавить</button>
+      <p class="status mt" id="eMsg"></p>
+      <p class="sub">Платежи по кредитам, рассрочкам и картам с вкладки «Долги» попадают сюда сами.</p>
+    </form>
+    <form class="card" id="iForm">
+      <p class="head"><span>Добавить доход</span></p>
+      <div class="f" style="margin-top:0"><p class="lbl">Название</p><input id="i-name" placeholder="Например: зарплата" autocomplete="off"></div>
+      <div class="g2 f">
+        <div><p class="lbl">Сумма в месяц, ₽</p><input id="i-amount" inputmode="decimal" placeholder="0"></div>
+        <div><p class="lbl">День поступления</p><input id="i-day" inputmode="numeric" placeholder="необязательно"></div>
+      </div>
+      <button class="btn mt" type="submit">Добавить</button>
+      <p class="status mt" id="iMsg"></p>
+    </form>
+  </div>
+</section>
+
 <!-- 4. КРИПТА -->
 <section id="cry">
   <h1>Криптокошельки</h1>
@@ -403,7 +456,7 @@ if(!S){
         else S.crypto.push({id:it.id,kind:'manual',place:it.name,cur:it.cur,amount:it.amount})});
     }}catch(e){}
 }
-['banks','debts','crypto'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{};
+['banks','debts','crypto','inc','exp'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{};
 
 let editing=null,dType='credit',cKind='manual';
 const $=id=>document.getElementById(id);
@@ -510,6 +563,62 @@ function rDebt(){
     ||'<div class="card"><p class="empty">Долгов нет. Так держать.</p></div>';
 }
 
+/* БЮДЖЕТ */
+const CAT={home:'Жильё и ЖКХ',net:'Связь и интернет',sub:'Подписки и сервисы',trans:'Транспорт',family:'Семья и учёба',health:'Здоровье',credit:'Кредиты и долги',other:'Другое'};
+const PRESETS=[['Квартплата и ЖКХ','home'],['Аренда','home'],['Интернет','net'],['Мобильная связь','net'],['VPN','sub'],['Подписки','sub'],['Проездной','trans'],['Спортзал','health']];
+const MONN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+$('e-cat').innerHTML=Object.keys(CAT).filter(k=>k!=='credit').map(k=>`<option value="${k}">${CAT[k]}</option>`).join('');
+$('ePre').innerHTML=PRESETS.map((p,i)=>`<button type="button" class="chip" data-pre="${i}">${p[0]}</button>`).join('');
+function rBud(){
+  const now=new Date(),inc=sum(S.inc,i=>num(i.amount));
+  const items=[...S.exp.map(e=>({src:'exp',o:e,cat:e.cat||'other',amt:num(e.amount)})),
+    ...S.debts.filter(d=>num(d.pay)>0).map(d=>({src:'debt',o:d,cat:'credit',amt:num(d.pay)}))];
+  items.forEach(it=>it.n=it.o.day?nextPay(it.o):null);
+  const exp=sum(items,i=>i.amt),paid=sum(items.filter(i=>i.n&&i.n.paid),i=>i.amt),free=inc-exp;
+  $('budTitle').textContent='Бюджет · '+MONN[now.getMonth()].toLowerCase();
+  $('buBig').innerHTML=(free<0?'−':'')+fmt(Math.abs(free))+'<small>₽</small>';
+  $('buSub').textContent=!inc?'Добавьте доходы, чтобы увидеть остаток':free<0?'Обязательные платежи больше доходов на '+rub(-free):'Доходы '+rub(inc)+' минус обязательные '+rub(exp);
+  const byCat={};items.forEach(i=>byCat[i.cat]=(byCat[i.cat]||0)+i.amt);
+  const cats=Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a]),shades=['var(--g1)','var(--g2)','var(--g3)'];
+  $('buShare').innerHTML=shareBar(cats.map((c,i)=>({v:byCat[c],c:shades[i%3]})));
+  $('buStats').innerHTML=stats([['Обязательные',rub(exp)],['Оплачено',rub(paid)],['Доля дохода',inc?pct(exp,inc)+'%':'—']]);
+  $('buPayHead').textContent='Платежи на '+MONN[now.getMonth()].toLowerCase();
+  $('buLeft').textContent=exp?(exp-paid>0?'осталось '+rub(exp-paid):'всё оплачено'):'';
+  const dated=items.filter(i=>i.n).sort((a,b)=>a.n.dt-b.n.dt).concat(items.filter(i=>!i.n));
+  $('buPays').innerHTML=dated.map(it=>{
+    const n=it.n,o=it.o;
+    const when=!n?'без даты':n.paid?'оплачено, следующий '+n.dt.getDate()+' '+MON[n.dt.getMonth()]:n.dt.getDate()+' '+MON[n.dt.getMonth()]+' · '+(n.late?'срок прошёл':n.days===0?'сегодня':n.days===1?'завтра':'через '+n.days+' дн.');
+    const btn=!n?'':it.src==='exp'?`<button class="chip${n.paid?' on':''}" data-bpaid="${o.id}">${n.paid?'✓ Оплачено':'Оплачено'}</button>`:`<button class="chip${n.paid?' on':''}" data-paid="${o.id}">${n.paid?'✓ Оплачено':'Оплачено'}</button>`;
+    return `<div class="log"><div>${esc(o.name)}<p class="sub">${CAT[it.cat]} · ${when}</p></div><span class="val">${rub(it.amt)}</span>${btn}</div>`}).join('')
+    ||'<p class="empty">Добавьте платежи в форме: ЖКХ, интернет, VPN и другие.</p>';
+  $('buExpT').textContent=rub(exp);
+  $('buCats').innerHTML=cats.map(c=>{
+    const a=items.filter(i=>i.cat===c);
+    return `<p class="head" style="margin:14px 0 0;font-size:14px"><span>${CAT[c]}</span><span>${rub(byCat[c])} · ${pct(byCat[c],exp)}%</span></p>`+a.map(it=>{
+      const o=it.o,day=o.day?o.day+' числа':'без даты';
+      return it.src==='exp'
+        ?`<div class="log"><div>${esc(o.name)}<p class="sub">${day}</p></div>${edVal('exp',o.id,'amount',o.amount,rub(it.amt))}${delBtn('exp',o.id)}</div>`
+        :`<div class="log"><div>${esc(o.name)}<p class="sub">${day} · меняется на вкладке «Долги»</p></div><span class="val">${rub(it.amt)}</span></div>`}).join('')}).join('')
+    ||'<p class="empty">Пока нет платежей.</p>';
+  $('buIncT').textContent=rub(inc);
+  $('buInc').innerHTML=S.inc.map(i=>`<div class="log"><div>${esc(i.name)}<p class="sub">${i.day?i.day+' числа':'каждый месяц'}</p></div>${edVal('inc',i.id,'amount',i.amount,rub(num(i.amount)))}${delBtn('inc',i.id)}</div>`).join('')
+    ||'<p class="empty">Добавьте зарплату и другие доходы в форме.</p>';
+}
+const dayOk=v=>{const d=Math.round(num(v));return d>=1&&d<=31?d:0};
+$('eForm').onsubmit=e=>{e.preventDefault();
+  const name=$('e-name').value.trim(),amt=num($('e-amount').value),day=dayOk($('e-day').value);
+  if(!name){$('e-name').focus();return}
+  if(!(amt>0)){$('e-amount').focus();return}
+  if(!day){$('eMsg').textContent='Укажите день оплаты: число от 1 до 31.';$('e-day').focus();return}
+  S.exp.push({id:Date.now(),name,cat:$('e-cat').value,amount:amt,day});
+  ['e-name','e-amount','e-day'].forEach(i=>$(i).value='');$('eMsg').textContent='';render()};
+$('iForm').onsubmit=e=>{e.preventDefault();
+  const name=$('i-name').value.trim()||'Доход',amt=num($('i-amount').value);
+  if(!(amt>0)){$('i-amount').focus();return}
+  if($('i-day').value.trim()&&!dayOk($('i-day').value)){$('iMsg').textContent='День — число от 1 до 31.';return}
+  S.inc.push({id:Date.now(),name,amount:amt,day:dayOk($('i-day').value)||null});
+  ['i-name','i-amount','i-day'].forEach(i=>$(i).value='');$('iMsg').textContent='';render()};
+
 /* КРИПТА */
 function rCry(){
   const t=sum(S.crypto,cryRub),cm=coins();
@@ -586,7 +695,7 @@ chipGroup('hPeriod',v=>hP=v);
 
 function render(keepRates){
   recordHist();
-  rSum();rHist();rBank();rDebt();rCry();
+  rSum();rHist();rBank();rDebt();rBud();rCry();
   if(!keepRates)R.forEach(r=>{$('r-'+r.k).value=S.rates[r.k]??''});
   save();
   const e=$('ein');if(e){e.focus();e.select()}
@@ -641,6 +750,10 @@ document.addEventListener('click',e=>{
     return}
   const ed=e.target.closest('[data-ed]');
   if(ed){editing=ed.dataset.ed;render();return}
+  const bp=e.target.closest('[data-bpaid]');
+  if(bp){const x=S.exp.find(i=>String(i.id)===bp.dataset.bpaid),m=ym(new Date());x.paid=x.paid===m?null:m;render();return}
+  const pre=e.target.closest('[data-pre]');
+  if(pre){const p=PRESETS[+pre.dataset.pre];$('e-name').value=p[0];$('e-cat').value=p[1];$('e-amount').focus();return}
   const pd=e.target.closest('[data-paid]');
   if(pd){const d=S.debts.find(x=>String(x.id)===pd.dataset.paid),m=ym(new Date());
     if(d.paid===m){d.paid=null}else{d.paid=m;if(d.type!=='card'&&num(d.pay))d.bal=Math.max(0,Math.round((num(d.bal)-num(d.pay))*100)/100)}
@@ -656,7 +769,7 @@ document.addEventListener('keydown',e=>{if(e.target.id==='ein'){if(e.key==='Ente
 
 /* копия */
 $('bkShow').onclick=()=>{$('backup').value=JSON.stringify(S);$('backup').focus();$('backup').select();$('bkMsg').textContent='Текст выделен. Скопируйте его и сохраните в Заметках.'};
-$('bkLoad').onclick=()=>{try{const d=JSON.parse($('backup').value);if(!Array.isArray(d.banks))throw 0;S=d;['debts','crypto'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{};render();$('bkMsg').textContent='Копия загружена.'}catch(e){$('bkMsg').textContent='Не получилось прочитать копию. Проверьте, что текст вставлен целиком.'}};
+$('bkLoad').onclick=()=>{try{const d=JSON.parse($('backup').value);if(!Array.isArray(d.banks))throw 0;S=d;['debts','crypto','inc','exp'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{};render();$('bkMsg').textContent='Копия загружена.'}catch(e){$('bkMsg').textContent='Не получилось прочитать копию. Проверьте, что текст вставлен целиком.'}};
 $('clear').onclick=e=>{const b=e.currentTarget;
   if(b.dataset.ok){S.banks=[];S.debts=[];S.crypto=[];delete b.dataset.ok;b.textContent='Удалить все данные';render();$('bkMsg').textContent='Все данные удалены.'}
   else{b.dataset.ok=1;b.textContent='Нажмите ещё раз для подтверждения';setTimeout(()=>{if(b.dataset.ok){delete b.dataset.ok;b.textContent='Удалить все данные'}},3000)}};
@@ -756,11 +869,11 @@ $('refresh').onclick=refresh;
   main.addEventListener('touchend',end);
   main.addEventListener('touchcancel',end);
 }
-const norm=()=>{['banks','debts','crypto'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{}};
+const norm=()=>{['banks','debts','crypto','inc','exp'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{}};
 window.__app={key:KEY,hadLocal,get:()=>S,
   set:d=>{S=d;norm();editing=null;render()},
-  sampleOnly:()=>[...S.banks,...S.debts].every(x=>/\(пример\)/.test(x.name))&&S.crypto.every(c=>c.id<=12),
-  empty:()=>({rates:{...S.rates},chg:{...S.chg},src:{...S.src},banks:[],debts:[],crypto:[]})};
+  sampleOnly:()=>[...S.banks,...S.debts].every(x=>/\(пример\)/.test(x.name))&&S.crypto.every(c=>c.id<=12)&&!S.inc.length&&!S.exp.length,
+  empty:()=>({rates:{...S.rates},chg:{...S.chg},src:{...S.src},banks:[],debts:[],crypto:[],inc:[],exp:[]})};
 render();
 }
 </script>
