@@ -268,7 +268,7 @@ var rm=function(){if(sp.parentNode)sp.parentNode.removeChild(sp)};setTimeout(rm,
       <div class="seg" id="cSeg"><button type="button" class="on" data-v="manual">Вручную</button><button type="button" data-v="ton">TON-адрес</button></div>
       <div class="f"><p class="lbl">Где хранится</p><input id="c-place" list="placesDl" placeholder="Например: OKX" autocomplete="off"></div>
       <div id="cManual" class="g2 f">
-        <div><p class="lbl">Монета</p><select id="c-cur"><option>USDT</option><option value="TON">TON (Gram)</option><option>BTC</option><option>ETH</option><option>OKB</option></select></div>
+        <div><p class="lbl">Монета</p><select id="c-cur"><option value="USDTTON">USDT (сеть TON)</option><option value="USDT">USDT (другие сети)</option><option value="TON">TON (Gram)</option><option>BTC</option><option>ETH</option><option>OKB</option></select></div>
         <div><p class="lbl">Количество</p><input id="c-amount" inputmode="decimal" placeholder="0"></div>
       </div>
       <div id="cTon" class="f" hidden>
@@ -316,7 +316,7 @@ const R=[
   {k:'USD',n:'Доллар',g:'fx'},{k:'EUR',n:'Евро',g:'fx'},{k:'CNY',n:'Юань',g:'fx'},
   {k:'USDT',n:'USDT',g:'cr'},{k:'TON',n:'TON (Gram)',g:'cr'},{k:'BTC',n:'Bitcoin',g:'cr'},{k:'ETH',n:'Ethereum',g:'cr'},{k:'OKB',n:'OKB',g:'cr'},
   {k:'XAU',n:'Золото',g:'mt',u:'за грамм'},{k:'XAG',n:'Серебро',g:'mt',u:'за грамм'},{k:'XCU',n:'Медь',g:'mt',u:'за кг'},{k:'XPD',n:'Палладий',g:'mt',u:'за грамм'}];
-const NAME={RUB:'Рубль',USD:'Доллар',EUR:'Евро',CNY:'Юань',USDT:'USDT',TON:'TON (Gram)',BTC:'Bitcoin',ETH:'Ethereum',OKB:'OKB',JET:'Другие токены TON'};
+const NAME={RUB:'Рубль',USD:'Доллар',EUR:'Евро',CNY:'Юань',USDT:'USDT',USDTTON:'USDT (сеть TON)',TON:'TON (Gram)',BTC:'Bitcoin',ETH:'Ethereum',OKB:'OKB',JET:'Другие токены TON'};
 const DT={credit:'Кредиты',card:'Кредитные карты',inst:'Рассрочки',loan:'Займы'};
 const SAMPLE={
   rates:{USD:80,EUR:92,CNY:11,USDT:80,TON:250,BTC:7000000,ETH:250000,OKB:4000,XAU:8500,XAG:100,XCU:800,XPD:3000},chg:{},src:{},
@@ -358,8 +358,8 @@ const num=v=>{const n=parseFloat(String(v).replace(/\s/g,'').replace(',','.'));r
 const fmt=n=>Math.round(n).toLocaleString('ru-RU');
 const rub=n=>fmt(n)+' ₽';
 const fr=v=>v>=1000?fmt(v):v.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
-const qty=(n,c)=>n.toLocaleString('ru-RU',{maximumFractionDigits:['BTC','ETH'].includes(c)?6:2})+' '+(c==='TON'?'TON':c);
-const rate=c=>c==='RUB'||c==='JET'?1:num(S.rates[c]);
+const qty=(n,c)=>n.toLocaleString('ru-RU',{maximumFractionDigits:['BTC','ETH'].includes(c)?6:2})+' '+(c==='USDTTON'?'USDT':c);
+const rate=c=>c==='RUB'||c==='JET'?1:num(S.rates[c==='USDTTON'?'USDT':c]);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 const MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -368,7 +368,7 @@ const MON=['января','февраля','марта','апреля','мая',
 const bankRub=b=>num(b.amount)*rate(b.cur);
 function coins(){const m={};
   S.crypto.forEach(c=>{
-    if(c.kind==='ton'){if(c.fetched){m.TON=(m.TON||0)+c.fetched.ton;m.USDT=(m.USDT||0)+c.fetched.usdt;if(c.fetched.otherRub)m.JET=(m.JET||0)+c.fetched.otherRub}}
+    if(c.kind==='ton'){if(c.fetched){m.TON=(m.TON||0)+c.fetched.ton;if(c.fetched.usdt)m.USDTTON=(m.USDTTON||0)+c.fetched.usdt;if(c.fetched.otherRub)m.JET=(m.JET||0)+c.fetched.otherRub}}
     else m[c.cur]=(m[c.cur]||0)+num(c.amount)});
   return m}
 const cryRub=c=>c.kind==='ton'?(c.fetched?c.fetched.ton*rate('TON')+c.fetched.usdt*rate('USDT')+(c.fetched.otherRub||0):0):num(c.amount)*rate(c.cur);
@@ -460,7 +460,7 @@ function rDebt(){
 function rCry(){
   const t=sum(S.crypto,cryRub),cm=coins();
   const rows=Object.keys(cm).map(k=>({k,q:cm[k],v:cm[k]*rate(k)})).filter(r=>r.q>0).sort((a,b)=>b.v-a.v);
-  const ch=sum(rows,r=>r.v*(S.chg[r.k]||0));
+  const ch=sum(rows,r=>r.v*(S.chg[r.k==='USDTTON'?'USDT':r.k]||0));
   $('cBig').innerHTML=fmt(t)+'<small>₽</small>';
   $('cSub').textContent=rate('USD')?'≈ $'+fmt(t/rate('USD')):'';
   const shades=['var(--g1)','var(--g2)','var(--g3)'];
