@@ -104,6 +104,25 @@ input::placeholder{color:var(--mute);opacity:.7}
 .status:empty{display:none}
 @media (min-width:900px){main{max-width:960px;padding-top:32px}section.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}section.on>h1{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* заставка при открытии: монеты складываются в стопку */
+#splash{position:fixed;inset:0;z-index:9999;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;animation:spOut .6s ease 2.1s forwards}
+#splash::before{content:"";position:absolute;inset:0;background:radial-gradient(closest-side,#fff,#000) 0 0/6px 6px;filter:brightness(.55) contrast(2.2);opacity:.45;-webkit-mask-image:radial-gradient(60% 45% at 80% 10%,#000,transparent 70%),radial-gradient(60% 45% at 15% 95%,#000,transparent 70%);mask-image:radial-gradient(60% 45% at 80% 10%,#000,transparent 70%),radial-gradient(60% 45% at 15% 95%,#000,transparent 70%)}
+#splash svg{position:relative;width:min(58vw,260px);height:auto;overflow:visible}
+#splash g rect{transform-box:fill-box;transform-origin:center;opacity:0;animation:spCoin .55s cubic-bezier(.2,.8,.3,1.25) forwards}
+#splash g rect:nth-child(1){animation:spBase .5s cubic-bezier(.2,.7,.2,1) .1s forwards}
+#splash g rect:nth-child(2){animation-delay:.35s}
+#splash g rect:nth-child(3){animation-delay:.5s}
+#splash g rect:nth-child(4){animation-delay:.65s}
+#splash g rect:nth-child(5){animation-delay:.8s}
+#splash svg>path{opacity:0;animation:spFade .7s ease 1s forwards}
+#splash .fin{position:relative;font-size:24px;font-weight:500;letter-spacing:.02em;color:#d6d6d6;opacity:0;animation:spUp .7s ease 1.2s forwards}
+@keyframes spBase{from{opacity:1;transform:scaleX(0)}to{opacity:1;transform:none}}
+@keyframes spCoin{0%{opacity:0;transform:translateY(-260%)}50%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes spFade{to{opacity:1}}
+@keyframes spUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes spOut{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash{display:none}}
 </style>
 </head>
 <body>
@@ -112,6 +131,13 @@ input::placeholder{color:var(--mute);opacity:.7}
   <svg role="img" aria-label="ayra" viewBox="0 6 317.8 110.2" fill="currentColor"><g><rect x="6" y="88" width="88" height="7"/><rect x="10" y="72" width="62" height="12" rx="6"/><rect x="22" y="56" width="62" height="12" rx="6"/><rect x="14" y="40" width="62" height="12" rx="6"/><rect x="26" y="24" width="62" height="12" rx="6" fill="none" stroke="currentColor" stroke-width="5"/></g><path transform="translate(117.03 95.00) scale(0.09583)" d="M262 10Q197 10 144.5 -23.0Q92 -56 61.5 -112.5Q31 -169 31 -239Q31 -310 61.5 -366.5Q92 -423 144.5 -456.5Q197 -490 262 -490Q317 -490 359.5 -466.5Q402 -443 427.0 -402.0Q452 -361 452 -309V-171Q452 -119 427.5 -78.0Q403 -37 360.0 -13.5Q317 10 262 10ZM280 -94Q341 -94 378.5 -135.0Q416 -176 416 -240Q416 -283 399.0 -316.0Q382 -349 351.5 -367.5Q321 -386 280 -386Q240 -386 209.5 -367.5Q179 -349 161.5 -316.0Q144 -283 144 -240Q144 -197 161.5 -164.0Q179 -131 209.5 -112.5Q240 -94 280 -94ZM409 0V-129L428 -246L409 -362V-480H519V0Z M782 5 577 -480H698L838 -124H803L951 -480H1073L850 5ZM639 200 788 -107 850 5 761 200Z M1139 0V-480H1249V0ZM1249 -267 1211 -286Q1211 -377 1251.5 -433.5Q1292 -490 1374 -490Q1410 -490 1439.0 -477.0Q1468 -464 1493 -435L1421 -361Q1408 -375 1392.0 -381.0Q1376 -387 1355 -387Q1309 -387 1279.0 -358.0Q1249 -329 1249 -267Z M1775 10Q1710 10 1657.5 -23.0Q1605 -56 1574.5 -112.5Q1544 -169 1544 -239Q1544 -310 1574.5 -366.5Q1605 -423 1657.5 -456.5Q1710 -490 1775 -490Q1830 -490 1872.5 -466.5Q1915 -443 1940.0 -402.0Q1965 -361 1965 -309V-171Q1965 -119 1940.5 -78.0Q1916 -37 1873.0 -13.5Q1830 10 1775 10ZM1793 -94Q1854 -94 1891.5 -135.0Q1929 -176 1929 -240Q1929 -283 1912.0 -316.0Q1895 -349 1864.5 -367.5Q1834 -386 1793 -386Q1753 -386 1722.5 -367.5Q1692 -349 1674.5 -316.0Q1657 -283 1657 -240Q1657 -197 1674.5 -164.0Q1692 -131 1722.5 -112.5Q1753 -94 1793 -94ZM1922 0V-129L1941 -246L1922 -362V-480H2032V0Z"/></svg>
   <span class="sep"></span><span class="fin">финансы</span>
 </header>
+<div id="splash" aria-hidden="true"></div>
+<script>
+(function(){try{var sp=document.getElementById('splash'),lg=document.querySelector('header.brand svg');
+if(!sp)return;if(lg){var c=lg.cloneNode(true);c.removeAttribute('role');sp.appendChild(c);}
+var f=document.createElement('span');f.className='fin';f.textContent='финансы';sp.appendChild(f);
+var rm=function(){if(sp.parentNode)sp.parentNode.removeChild(sp)};setTimeout(rm,2800);sp.addEventListener('click',rm);}catch(e){}})();
+</script>
 
 <nav><div>
   <button class="on" data-t="sum">Обзор</button>
@@ -380,8 +406,8 @@ function rSum(){
   $('curTotal').textContent=rub(assets);
   $('curList').innerHTML=rows.map(r=>`<div class="log"><div>${NAME[r.k]||esc(r.k)}<p class="sub">${r.k==='RUB'||r.k==='JET'?pct(r.v,assets)+'% капитала':esc(qty(r.q,r.k))+' · '+pct(r.v,assets)+'%'}</p><div class="bar"><i style="width:${assets?r.v/assets*100:0}%"></i></div></div><span class="val">${rub(r.v)}</span></div>`).join('')||'<p class="empty">Добавьте счета на вкладках «Банки» и «Крипта».</p>';
   const tile=r=>{const v=num(S.rates[r.k]),c=S.chg[r.k];
-    const extra=r.g==='cr'&&r.k!=='USDT'&&rate('USD')?'≈ $'+(v/rate('USD')).toLocaleString('ru-RU',{maximumFractionDigits:v/rate('USD')<10?2:0}):(r.u||'');
-    return `<div class="tile"><p class="lbl">${r.n}</p><b>${v?fr(v)+' ₽':'—'}</b><small>${c!=null?(c>0?'+':c<0?'−':'')+Math.abs(c).toFixed(2)+'% ':''}${esc(extra)}</small></div>`};
+    const extra=r.g==='cr'&&r.k!=='USDT'&&rate('USD')?'≈ $'+(v/rate('USD')).toLocaleString('ru-RU',{minimumFractionDigits:v/rate('USD')<10?2:0,maximumFractionDigits:v/rate('USD')<10?2:0}):(r.u||'');
+    return `<div class="tile"><p class="lbl">${r.n}</p><b>${v?fr(v)+' ₽':'—'}</b><small>${c!=null?(c>0?'+':c<0?'−':'')+Math.abs(c).toFixed(2).replace('.',',')+'% ':''}${esc(extra)}</small></div>`};
   ['fx','cr','mt'].forEach(g=>{
     const id={fx:'Fx',cr:'Cr',mt:'Mt'}[g];
     $('t'+id).innerHTML=R.filter(r=>r.g===g).map(tile).join('');
