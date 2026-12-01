@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<title>Мои счета</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ayra финансы">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{background:#000}
+/* VOICE everyday: личные финансы в бренде ayra
+   IDEA система ayra: вкладки, карточки, чёрная hero-карточка с растром из точек
+   PICTURE на каждой вкладке чёрная карточка с главной суммой и полосой долей
+   COLOUR только #000 #fff #777 #e5e5e5
+   TYPE Outfit
+   LAYOUT одна колонка 560px на телефоне, две колонки от 900px */
+:root{--bg:#fff;--card:#fff;--ink:#000;--mute:#777;--line:#e5e5e5;--pill:#000;--pillink:#fff;--g1:#000;--g2:#777;--g3:#c4c4c4;--r-m:8px;--r-l:12px;--t:.2s cubic-bezier(.2,.7,.2,1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:#000;--ink:#fff;--mute:#8a8a8a;--line:rgba(255,255,255,.18);--pill:#fff;--pillink:#000;--g1:#fff;--g2:#8a8a8a;--g3:#444;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--card:#000;--ink:#fff;--mute:#8a8a8a;--line:rgba(255,255,255,.18);--pill:#fff;--pillink:#000;--g1:#fff;--g2:#8a8a8a;--g3:#444;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Outfit,-apple-system,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.45;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#000;z-index:21}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.brand{position:relative;overflow:hidden;isolation:isolate;background:#000;color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding:calc(env(safe-area-inset-top,0px) + 18px) max(16px,calc((100% - 928px)/2),env(safe-area-inset-right,0px)) 18px max(16px,calc((100% - 928px)/2),env(safe-area-inset-left,0px));display:flex;align-items:center;gap:14px}
+.brand svg{display:block;height:28px;width:auto;color:#fff}
+.brand .sep{width:1px;height:24px;background:rgba(255,255,255,.45)}
+.brand .fin{font-size:20px;font-weight:500;letter-spacing:-.01em;color:#fff;text-shadow:0 0 6px #000,0 0 12px #000}
+.dots::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,#fff,#000) 0 0/6px 6px,radial-gradient(65% 80% at 100% 6%,rgba(255,255,255,.85),transparent 70%),radial-gradient(60% 70% at 100% 100%,rgba(255,255,255,.62),transparent 70%),#000;background-blend-mode:screen,normal,normal,normal;filter:brightness(.58) contrast(28);opacity:.5}
+.brand.dots::before{opacity:.6}
+.hero.dots::before{-webkit-mask-image:radial-gradient(75% 85% at 100% 0%,#000 0%,rgba(0,0,0,.55) 40%,rgba(0,0,0,.12) 75%);mask-image:radial-gradient(75% 85% at 100% 0%,#000 0%,rgba(0,0,0,.55) 40%,rgba(0,0,0,.12) 75%)}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+nav div{display:flex;gap:2px;max-width:960px;margin:0 auto;padding:0 max(8px,env(safe-area-inset-left,0px));overflow-x:auto;scrollbar-width:none}
+nav div::-webkit-scrollbar{display:none}
+nav button{flex:none;min-height:48px;padding:0 14px;border:0;background:none;color:var(--mute);font:inherit;font-size:15px;font-weight:500;cursor:pointer;transition:color var(--t),box-shadow var(--t)}
+nav button.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+main{max-width:560px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-right,0px)) calc(48px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+section{display:none}
+section.on{display:flex;flex-direction:column;gap:12px;animation:fin .2s ease}
+@keyframes fin{from{opacity:0;transform:translate(var(--dx,0px),6px)}to{opacity:1;transform:none}}
+main{touch-action:pan-y pinch-zoom}
+section.drag{transition:none;will-change:transform}
+section.back{transition:transform .2s ease,opacity .2s ease}
+h1{font-size:28px;line-height:1.2;font-weight:500;letter-spacing:-.02em;margin:0 0 8px}
+.col{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-l);padding:20px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px;font-weight:500;margin:0 0 10px}
+.head span:last-child{white-space:nowrap}
+.lbl{font-size:13px;color:var(--mute);margin:0 0 6px}
+.sub{color:var(--mute);font-size:13px;margin:10px 0 0}
+.empty{color:var(--mute);font-size:14px;margin:0;padding:6px 0}
+.hero{position:relative;overflow:hidden;isolation:isolate;background:#000;color:#fff;border-color:#000;padding:24px 20px;text-shadow:0 0 6px #000,0 0 14px #000;--ink:#fff;--mute:#d6d6d6;--line:rgba(255,255,255,.22);--pill:#fff;--pillink:#000;--g1:#fff;--g2:#9a9a9a;--g3:#4a4a4a}
+:root[data-theme="dark"] .hero{border-color:rgba(255,255,255,.18)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hero{border-color:rgba(255,255,255,.18)}}
+.big{font-size:clamp(34px,10vw,48px);line-height:1.1;font-weight:500;letter-spacing:-.04em;white-space:nowrap}
+.big small{font-size:15px;font-weight:400;color:var(--mute);letter-spacing:0;margin-left:6px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.stats>div{padding:0 10px}.stats>div:first-child{padding-left:0}.stats>div+div{border-left:1px solid var(--line)}
+.stats .lbl{font-size:12px;margin:0 0 2px}.stats b{font-size:15px;font-weight:600;white-space:nowrap}
+.share{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:18px;gap:2px}
+.share i{display:block;height:100%}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;border-radius:2px;background:var(--ink)}
+.log{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line);font-size:15px}
+.log>div:first-child{flex:1}
+.log .sub{margin:2px 0 0;overflow-wrap:anywhere}
+.head+.log,.lbl+.log{border-top:0}
+.val{white-space:nowrap;font-weight:500;text-align:right}
+.vb{font:inherit;font-weight:500;color:var(--ink);background:none;border:0;border-bottom:1px dashed var(--mute);padding:4px 0;cursor:pointer;white-space:nowrap}
+.ein{width:120px;min-height:40px;text-align:right}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.btn{width:100%;min-height:48px;padding:0 24px;background:var(--pill);color:var(--pillink);border:0;border-radius:var(--r-m);font:inherit;font-size:15px;font-weight:500;cursor:pointer;transition:opacity var(--t),transform var(--t);text-shadow:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:active{transform:scale(.98)}
+.chip{flex:none;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--pill);color:var(--pillink);border-color:var(--pill)}
+@media (hover:hover){.btn:hover{opacity:.88}nav button:hover{color:var(--ink)}.x:hover{color:var(--ink)}}
+.x{flex:none;min-width:36px;height:40px;margin-right:-8px;border:0;background:none;color:var(--mute);font:inherit;font-size:20px;line-height:1;border-radius:4px;cursor:pointer}
+.x.ask{font-size:13px;color:var(--ink);font-weight:500}
+input,select,textarea{width:100%;min-height:48px;padding:0 14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-m);font:inherit;font-size:16px}
+textarea{padding:12px 14px;min-height:110px;font-size:13px}
+select{appearance:none;-webkit-appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a0a0a0' stroke-width='1.6'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 10%,transparent)}
+input::placeholder{color:var(--mute);opacity:.7}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.g2 .lbl{font-size:12px}
+.f{margin-top:12px}.mt{margin-top:14px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:1px solid var(--line);border-radius:var(--r-m);padding:3px;gap:3px}
+.seg button{min-height:42px;border:0;border-radius:6px;background:none;color:var(--mute);font:inherit;font-size:14px;font-weight:500;cursor:pointer;padding:0 4px}
+.seg button.on{background:var(--pill);color:var(--pillink)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-m);overflow:hidden}
+.tile{background:var(--card);padding:12px}
+#tFx{grid-template-columns:repeat(3,minmax(0,1fr))}
+#tCr .tile:last-child:nth-child(odd){grid-column:1/-1}
+.tile .lbl{font-size:12px;margin:0}
+.tile b{display:block;font-size:20px;font-weight:500;letter-spacing:-.02em;white-space:nowrap}
+.tile small{font-size:12px;color:var(--mute);white-space:nowrap}
+.warn{border-left:2px solid var(--ink);padding-left:12px;font-size:14px;margin:0}
+.status{font-size:14px;color:var(--mute);margin:0}
+.status:empty{display:none}
+@media (min-width:900px){main{max-width:960px;padding-top:32px}section.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}section.on>h1{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="brand dots">
+  <svg role="img" aria-label="ayra" viewBox="0 6 317.8 110.2" fill="currentColor"><g><rect x="6" y="88" width="88" height="7"/><rect x="10" y="72" width="62" height="12" rx="6"/><rect x="22" y="56" width="62" height="12" rx="6"/><rect x="14" y="40" width="62" height="12" rx="6"/><rect x="26" y="24" width="62" height="12" rx="6" fill="none" stroke="currentColor" stroke-width="5"/></g><path transform="translate(117.03 95.00) scale(0.09583)" d="M262 10Q197 10 144.5 -23.0Q92 -56 61.5 -112.5Q31 -169 31 -239Q31 -310 61.5 -366.5Q92 -423 144.5 -456.5Q197 -490 262 -490Q317 -490 359.5 -466.5Q402 -443 427.0 -402.0Q452 -361 452 -309V-171Q452 -119 427.5 -78.0Q403 -37 360.0 -13.5Q317 10 262 10ZM280 -94Q341 -94 378.5 -135.0Q416 -176 416 -240Q416 -283 399.0 -316.0Q382 -349 351.5 -367.5Q321 -386 280 -386Q240 -386 209.5 -367.5Q179 -349 161.5 -316.0Q144 -283 144 -240Q144 -197 161.5 -164.0Q179 -131 209.5 -112.5Q240 -94 280 -94ZM409 0V-129L428 -246L409 -362V-480H519V0Z M782 5 577 -480H698L838 -124H803L951 -480H1073L850 5ZM639 200 788 -107 850 5 761 200Z M1139 0V-480H1249V0ZM1249 -267 1211 -286Q1211 -377 1251.5 -433.5Q1292 -490 1374 -490Q1410 -490 1439.0 -477.0Q1468 -464 1493 -435L1421 -361Q1408 -375 1392.0 -381.0Q1376 -387 1355 -387Q1309 -387 1279.0 -358.0Q1249 -329 1249 -267Z M1775 10Q1710 10 1657.5 -23.0Q1605 -56 1574.5 -112.5Q1544 -169 1544 -239Q1544 -310 1574.5 -366.5Q1605 -423 1657.5 -456.5Q1710 -490 1775 -490Q1830 -490 1872.5 -466.5Q1915 -443 1940.0 -402.0Q1965 -361 1965 -309V-171Q1965 -119 1940.5 -78.0Q1916 -37 1873.0 -13.5Q1830 10 1775 10ZM1793 -94Q1854 -94 1891.5 -135.0Q1929 -176 1929 -240Q1929 -283 1912.0 -316.0Q1895 -349 1864.5 -367.5Q1834 -386 1793 -386Q1753 -386 1722.5 -367.5Q1692 -349 1674.5 -316.0Q1657 -283 1657 -240Q1657 -197 1674.5 -164.0Q1692 -131 1722.5 -112.5Q1753 -94 1793 -94ZM1922 0V-129L1941 -246L1922 -362V-480H2032V0Z"/></svg>
+  <span class="sep"></span><span class="fin">финансы</span>
+</header>
+
+<nav><div>
+  <button class="on" data-t="sum">Обзор</button>
+  <button data-t="bank">Банки</button>
+  <button data-t="debt">Долги</button>
+  <button data-t="cry">Крипта</button>
+  <button data-t="more">Ещё</button>
+</div></nav>
+
+<main>
+<!-- 1. ОБЗОР -->
+<section id="sum" class="on">
+  <h1>Обзор</h1>
+  <div class="col">
+    <div class="card hero dots">
+      <p class="lbl">Чистый капитал</p>
+      <div class="big" id="netBig"></div>
+      <p class="lbl" style="margin-top:10px" id="netSub"></p>
+      <div class="share" id="netShare"></div>
+      <div class="stats" id="netStats"></div>
+    </div>
+    <div class="card">
+      <p class="head"><span>Капитал по валютам</span><span id="curTotal"></span></p>
+      <div id="curList"></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <p class="head"><span>Курс валют</span></p>
+      <div class="tiles" id="tFx"></div>
+      <p class="sub" id="sFx"></p>
+    </div>
+    <div class="card">
+      <p class="head"><span>Криптовалюты</span></p>
+      <div class="tiles" id="tCr"></div>
+      <p class="sub" id="sCr"></p>
+    </div>
+    <div class="card">
+      <p class="head"><span>Драгоценные металлы</span></p>
+      <div class="tiles" id="tMt"></div>
+      <p class="sub" id="sMt"></p>
+    </div>
+    <button class="btn" id="refresh">Обновить курсы и кошельки</button>
+    <p class="status" id="status"></p>
+  </div>
+</section>
+
+<!-- 2. БАНКИ -->
+<section id="bank">
+  <h1>Банки</h1>
+  <div class="col">
+    <div class="card hero dots">
+      <p class="lbl">Всего на банковских счетах</p>
+      <div class="big" id="bBig"></div>
+      <div class="share" id="bShare"></div>
+      <div class="stats" id="bStats"></div>
+    </div>
+    <div class="col" id="bList"></div>
+  </div>
+  <div class="col">
+    <form class="card" id="bForm">
+      <p class="head"><span>Добавить счёт</span></p>
+      <div><p class="lbl">Банк</p><input id="b-bank" list="banksDl" placeholder="Например: Т-Банк" autocomplete="off"></div>
+      <div class="f"><p class="lbl">Счёт</p><input id="b-name" placeholder="Карта, накопительный, вклад…" autocomplete="off"></div>
+      <div class="g2 f">
+        <div><p class="lbl">Остаток</p><input id="b-amount" inputmode="decimal" placeholder="0"></div>
+        <div><p class="lbl">Валюта</p><select id="b-cur"><option>RUB</option><option>USD</option><option>EUR</option><option>CNY</option></select></div>
+      </div>
+      <button class="btn mt" type="submit">Добавить</button>
+      <p class="sub">Чтобы поменять остаток, нажмите на сумму у счёта.</p>
+    </form>
+  </div>
+  <datalist id="banksDl"><option>Т-Банк</option><option>Сбербанк</option><option>ВТБ</option><option>Альфа-Банк</option><option>Газпромбанк</option><option>Райффайзенбанк</option><option>Озон Банк</option><option>Яндекс Банк</option><option>Совкомбанк</option><option>Почта Банк</option><option>МТС Банк</option></datalist>
+</section>
+
+<!-- 3. ДОЛГИ -->
+<section id="debt">
+  <h1>Кредиты и платежи</h1>
+  <div class="col">
+    <div class="card hero dots">
+      <p class="lbl">Общий долг</p>
+      <div class="big" id="dBig"></div>
+      <div class="share" id="dShare"></div>
+      <div class="stats" id="dStats"></div>
+    </div>
+    <div class="card">
+      <p class="head"><span>Обязательные платежи</span><span id="payMonth"></span></p>
+      <div id="payList"></div>
+    </div>
+    <div class="col" id="dList"></div>
+  </div>
+  <div class="col">
+    <form class="card" id="dForm">
+      <p class="head"><span>Добавить долг</span></p>
+      <div class="seg" id="dSeg"><button type="button" class="on" data-v="credit">Кредит</button><button type="button" data-v="card">Кредитка</button><button type="button" data-v="inst">Рассрочка</button><button type="button" data-v="loan">Займ</button></div>
+      <div class="f"><p class="lbl">Название</p><input id="d-name" placeholder="Например: потребкредит" autocomplete="off"></div>
+      <div class="f"><p class="lbl">Банк или кредитор</p><input id="d-who" list="banksDl" placeholder="Например: Сбербанк" autocomplete="off"></div>
+      <div class="g2 f">
+        <div><p class="lbl">Остаток долга, ₽</p><input id="d-bal" inputmode="decimal" placeholder="0"></div>
+        <div id="limBox" hidden><p class="lbl">Лимит карты, ₽</p><input id="d-lim" inputmode="decimal" placeholder="0"></div>
+        <div><p class="lbl">Платёж в месяц, ₽</p><input id="d-pay" inputmode="decimal" placeholder="0"></div>
+        <div><p class="lbl">День платежа</p><input id="d-day" inputmode="numeric" placeholder="1–31"></div>
+        <div><p class="lbl">Ставка, % годовых</p><input id="d-rate" inputmode="decimal" placeholder="необязательно"></div>
+      </div>
+      <button class="btn mt" type="submit">Добавить</button>
+      <p class="status mt" id="dMsg"></p>
+    </form>
+  </div>
+</section>
+
+<!-- 4. КРИПТА -->
+<section id="cry">
+  <h1>Криптокошельки</h1>
+  <div class="col">
+    <div class="card hero dots">
+      <p class="lbl">Всего в криптовалюте</p>
+      <div class="big" id="cBig"></div>
+      <p class="lbl" style="margin-top:10px" id="cSub"></p>
+      <div class="share" id="cShare"></div>
+      <div class="stats" id="cStats"></div>
+    </div>
+    <div class="card"><p class="head"><span>По монетам</span></p><div id="coinList"></div></div>
+    <div class="col" id="wList"></div>
+  </div>
+  <div class="col">
+    <form class="card" id="cForm">
+      <p class="head"><span>Добавить кошелёк или монету</span></p>
+      <div class="seg" id="cSeg"><button type="button" class="on" data-v="manual">Вручную</button><button type="button" data-v="ton">TON-адрес</button></div>
+      <div class="f"><p class="lbl">Где хранится</p><input id="c-place" list="placesDl" placeholder="Например: OKX" autocomplete="off"></div>
+      <div id="cManual" class="g2 f">
+        <div><p class="lbl">Монета</p><select id="c-cur"><option>USDT</option><option value="TON">TON (Gram)</option><option>BTC</option><option>ETH</option><option>OKB</option></select></div>
+        <div><p class="lbl">Количество</p><input id="c-amount" inputmode="decimal" placeholder="0"></div>
+      </div>
+      <div id="cTon" class="f" hidden>
+        <p class="lbl">Публичный адрес (UQ… или EQ…)</p>
+        <input id="c-addr" placeholder="UQ..." autocomplete="off" autocapitalize="off" spellcheck="false">
+        <p class="sub">Баланс TON и USDT подтянется сам. Работает, когда сайт открыт со своего хостинга.</p>
+      </div>
+      <button class="btn mt" type="submit">Добавить</button>
+      <p class="status mt" id="cMsg"></p>
+    </form>
+    <div class="card"><p class="warn">Seed-фразу (12–24 слова) и пароли не вводите никогда и нигде. Нужен только публичный адрес.</p></div>
+  </div>
+  <datalist id="placesDl"><option>OKX</option><option>Wallet в Telegram</option><option>Tonkeeper</option><option>Bybit</option></datalist>
+</section>
+
+<!-- 5. ЕЩЁ -->
+<section id="more">
+  <h1>Курсы вручную и копия</h1>
+  <div class="card">
+    <p class="head"><span>Курсы в рублях</span></p>
+    <p class="sub" style="margin:0 0 12px">Обновляются сами кнопкой на «Обзоре», когда сайт открыт со своего хостинга. Здесь их можно поправить вручную.</p>
+    <div class="g2" id="rateInputs"></div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <p class="head"><span>Резервная копия</span></p>
+      <p class="sub" style="margin:0 0 12px">Нажмите «Показать копию», скопируйте текст и сохраните его в Заметках. Чтобы восстановить, вставьте текст и нажмите «Загрузить».</p>
+      <textarea id="backup" aria-label="Текст копии"></textarea>
+      <div class="g2 mt"><button class="btn" id="bkShow">Показать копию</button><button class="btn ghost" id="bkLoad">Загрузить</button></div>
+      <p class="status mt" id="bkMsg"></p>
+    </div>
+    <div class="card">
+      <p class="head"><span>Начать с чистого листа</span></p>
+      <p class="sub" style="margin:0 0 12px">Удалит все счета, долги и кошельки, включая примеры.</p>
+      <button class="btn ghost" id="clear">Удалить все данные</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const KEY='ayra-finance-v2';
+const R=[
+  {k:'USD',n:'Доллар',g:'fx'},{k:'EUR',n:'Евро',g:'fx'},{k:'CNY',n:'Юань',g:'fx'},
+  {k:'USDT',n:'USDT',g:'cr'},{k:'TON',n:'TON (Gram)',g:'cr'},{k:'BTC',n:'Bitcoin',g:'cr'},{k:'ETH',n:'Ethereum',g:'cr'},{k:'OKB',n:'OKB',g:'cr'},
+  {k:'XAU',n:'Золото',g:'mt',u:'за грамм'},{k:'XAG',n:'Серебро',g:'mt',u:'за грамм'},{k:'XCU',n:'Медь',g:'mt',u:'за кг'},{k:'XPD',n:'Палладий',g:'mt',u:'за грамм'}];
+const NAME={RUB:'Рубль',USD:'Доллар',EUR:'Евро',CNY:'Юань',USDT:'USDT',TON:'TON (Gram)',BTC:'Bitcoin',ETH:'Ethereum',OKB:'OKB',JET:'Другие токены TON'};
+const DT={credit:'Кредиты',card:'Кредитные карты',inst:'Рассрочки',loan:'Займы'};
+const SAMPLE={
+  rates:{USD:80,EUR:92,CNY:11,USDT:80,TON:250,BTC:7000000,ETH:250000,OKB:4000,XAU:8500,XAG:100,XCU:800,XPD:3000},chg:{},src:{},
+  banks:[
+    {id:1,bank:'Т-Банк',name:'Карта (пример)',amount:48200,cur:'RUB'},
+    {id:2,bank:'Т-Банк',name:'Накопительный (пример)',amount:120000,cur:'RUB'},
+    {id:3,bank:'Сбербанк',name:'Карта (пример)',amount:31500,cur:'RUB'},
+    {id:4,bank:'Альфа-Банк',name:'Валютный (пример)',amount:1200,cur:'USD'}],
+  debts:[
+    {id:5,type:'credit',name:'Потребкредит (пример)',who:'Сбербанк',bal:310000,pay:14200,day:5,rate:19.9},
+    {id:6,type:'card',name:'Кредитка (пример)',who:'Т-Банк',bal:23000,lim:100000,pay:1500,day:12},
+    {id:7,type:'inst',name:'Сплит, телефон (пример)',who:'Яндекс Банк',bal:30000,pay:7500,day:20},
+    {id:8,type:'loan',name:'Займ у друга (пример)',who:'Андрей',bal:15000,pay:5000,day:28}],
+  crypto:[
+    {id:9,kind:'manual',place:'OKX',cur:'USDT',amount:820},
+    {id:10,kind:'manual',place:'OKX',cur:'BTC',amount:0.012},
+    {id:11,kind:'manual',place:'Wallet в Telegram',cur:'TON',amount:35},
+    {id:12,kind:'manual',place:'Wallet в Telegram',cur:'USDT',amount:150}]};
+
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S){
+  S=JSON.parse(JSON.stringify(SAMPLE));
+  try{const old=JSON.parse(localStorage.getItem('my-accounts-v1'));
+    if(old&&Array.isArray(old.items)&&old.items.length){
+      S.banks=[];S.crypto=[];S.debts=[];
+      old.items.forEach(it=>{
+        if(it.kind==='bank')S.banks.push({id:it.id,bank:it.name,name:'Счёт',amount:it.amount,cur:it.cur});
+        else if(it.kind==='ton')S.crypto.push({id:it.id,kind:'ton',place:it.name,address:it.address,fetched:it.fetched});
+        else S.crypto.push({id:it.id,kind:'manual',place:it.name,cur:it.cur,amount:it.amount})});
+    }}catch(e){}
+}
+['banks','debts','crypto'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{};
+
+let editing=null,dType='credit',cKind='manual';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return isFinite(n)?n:0};
+const fmt=n=>Math.round(n).toLocaleString('ru-RU');
+const rub=n=>fmt(n)+' ₽';
+const fr=v=>v>=1000?fmt(v):v.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const qty=(n,c)=>n.toLocaleString('ru-RU',{maximumFractionDigits:['BTC','ETH'].includes(c)?6:2})+' '+(c==='TON'?'TON':c);
+const rate=c=>c==='RUB'||c==='JET'?1:num(S.rates[c]);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+const MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+
+/* суммы */
+const bankRub=b=>num(b.amount)*rate(b.cur);
+function coins(){const m={};
+  S.crypto.forEach(c=>{
+    if(c.kind==='ton'){if(c.fetched){m.TON=(m.TON||0)+c.fetched.ton;m.USDT=(m.USDT||0)+c.fetched.usdt;if(c.fetched.otherRub)m.JET=(m.JET||0)+c.fetched.otherRub}}
+    else m[c.cur]=(m[c.cur]||0)+num(c.amount)});
+  return m}
+const cryRub=c=>c.kind==='ton'?(c.fetched?c.fetched.ton*rate('TON')+c.fetched.usdt*rate('USDT')+(c.fetched.otherRub||0):0):num(c.amount)*rate(c.cur);
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+const groupBy=(a,f)=>{const m=new Map();a.forEach(x=>{const k=f(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x)});return m};
+
+/* поля */
+const delBtn=(coll,id)=>`<button class="x" data-del="${coll}:${id}" aria-label="Удалить">×</button>`;
+const edVal=(coll,id,field,v,text)=>editing===`${coll}:${id}:${field}`
+  ?`<input class="ein" id="ein" inputmode="decimal" value="${esc(v)}" data-save="${coll}:${id}:${field}">`
+  :`<button class="vb" data-ed="${coll}:${id}:${field}">${esc(text)}</button>`;
+const shareBar=parts=>{const t=sum(parts,p=>p.v);return t?parts.filter(p=>p.v>0).map(p=>`<i style="width:${p.v/t*100}%;background:${p.c}"></i>`).join(''):''};
+const stats=a=>a.map(s=>`<div><p class="lbl">${s[0]}</p><b>${s[1]}</b></div>`).join('');
+
+/* даты платежей */
+const ym=d=>d.getFullYear()+'-'+(d.getMonth()+1);
+function nextPay(d){
+  const t=new Date();t.setHours(0,0,0,0);
+  const at=(y,m)=>new Date(y,m,Math.min(d.day,new Date(y,m+1,0).getDate()));
+  const paid=d.paid===ym(t);
+  let dt=at(t.getFullYear(),t.getMonth()+(paid?1:0));
+  const days=Math.round((dt-t)/864e5);
+  return {dt,days,paid,late:!paid&&days<0}}
+
+/* ОБЗОР */
+function rSum(){
+  const bT=sum(S.banks,bankRub),cT=sum(S.crypto,cryRub),dT=sum(S.debts,d=>num(d.bal)),assets=bT+cT;
+  $('netBig').innerHTML=fmt(assets-dT)+'<small>₽</small>';
+  $('netSub').textContent='Активы '+rub(assets)+' минус долги '+rub(dT);
+  $('netShare').innerHTML=shareBar([{v:bT,c:'var(--g1)'},{v:cT,c:'var(--g2)'}]);
+  $('netStats').innerHTML=stats([['<span class="dot" style="background:var(--g1)"></span>Банки',rub(bT)],['<span class="dot" style="background:var(--g2)"></span>Крипта',rub(cT)],['Долги',rub(dT)]]);
+  const m={};S.banks.forEach(b=>m[b.cur]=(m[b.cur]||0)+num(b.amount));
+  const cm=coins();Object.keys(cm).forEach(k=>m[k]=(m[k]||0)+cm[k]);
+  const rows=Object.keys(m).map(k=>({k,q:m[k],v:m[k]*rate(k)})).filter(r=>r.q>0).sort((a,b)=>b.v-a.v);
+  $('curTotal').textContent=rub(assets);
+  $('curList').innerHTML=rows.map(r=>`<div class="log"><div>${NAME[r.k]||esc(r.k)}<p class="sub">${r.k==='RUB'||r.k==='JET'?pct(r.v,assets)+'% капитала':esc(qty(r.q,r.k))+' · '+pct(r.v,assets)+'%'}</p><div class="bar"><i style="width:${assets?r.v/assets*100:0}%"></i></div></div><span class="val">${rub(r.v)}</span></div>`).join('')||'<p class="empty">Добавьте счета на вкладках «Банки» и «Крипта».</p>';
+  const tile=r=>{const v=num(S.rates[r.k]),c=S.chg[r.k];
+    const extra=r.g==='cr'&&r.k!=='USDT'&&rate('USD')?'≈ $'+(v/rate('USD')).toLocaleString('ru-RU',{maximumFractionDigits:v/rate('USD')<10?2:0}):(r.u||'');
+    return `<div class="tile"><p class="lbl">${r.n}</p><b>${v?fr(v)+' ₽':'—'}</b><small>${c!=null?(c>0?'+':c<0?'−':'')+Math.abs(c).toFixed(2)+'% ':''}${esc(extra)}</small></div>`};
+  ['fx','cr','mt'].forEach(g=>{
+    const id={fx:'Fx',cr:'Cr',mt:'Mt'}[g];
+    $('t'+id).innerHTML=R.filter(r=>r.g===g).map(tile).join('');
+    $('s'+id).textContent=S.src[g]||'Примерные значения, не актуальные. Нажмите «Обновить» или впишите курс на вкладке «Ещё».'});
+}
+
+/* БАНКИ */
+function rBank(){
+  const t=sum(S.banks,bankRub),gr=groupBy(S.banks,b=>b.bank.trim()||'Без банка');
+  const list=[...gr].map(([n,a])=>({n,a,v:sum(a,bankRub)})).sort((a,b)=>b.v-a.v);
+  const shades=['var(--g1)','var(--g2)','var(--g3)'];
+  $('bBig').innerHTML=fmt(t)+'<small>₽</small>';
+  $('bShare').innerHTML=shareBar(list.map((g,i)=>({v:g.v,c:shades[Math.min(i,2)]})));
+  const fx=sum(S.banks.filter(b=>b.cur!=='RUB'),bankRub);
+  $('bStats').innerHTML=stats([['Банков',list.length],['Счетов',S.banks.length],['В валюте',rub(fx)]]);
+  $('bList').innerHTML=list.map(g=>`<div class="card"><p class="head"><span>${esc(g.n)}</span><span>${rub(g.v)}</span></p>${
+    g.a.map(b=>`<div class="log"><div>${esc(b.name)}<p class="sub">${b.cur==='RUB'?pct(bankRub(b),t)+'% от всех счетов':'≈ '+rub(bankRub(b))+' по курсу '+fr(rate(b.cur))}</p></div>${edVal('banks',b.id,'amount',b.amount,qty(num(b.amount),b.cur).replace(' RUB',' ₽'))}${delBtn('banks',b.id)}</div>`).join('')}</div>`).join('')
+    ||'<div class="card"><p class="empty">Пока нет счетов. Добавьте первый в форме.</p></div>';
+}
+
+/* ДОЛГИ */
+function rDebt(){
+  const t=sum(S.debts,d=>num(d.bal)),month=sum(S.debts,d=>num(d.pay));
+  const cards=S.debts.filter(d=>d.type==='card'),used=sum(cards,d=>num(d.bal)),lim=sum(cards,d=>num(d.lim));
+  const pays=S.debts.filter(d=>num(d.pay)>0&&d.day).map(d=>({d,n:nextPay(d)})).sort((a,b)=>a.n.dt-b.n.dt);
+  const first=pays.find(p=>!p.n.paid);
+  $('dBig').innerHTML=fmt(t)+'<small>₽</small>';
+  const shades={credit:'var(--g1)',card:'var(--g2)',inst:'var(--g3)',loan:'var(--g2)'};
+  $('dShare').innerHTML=shareBar(Object.keys(DT).map(k=>({v:sum(S.debts.filter(d=>d.type===k),d=>num(d.bal)),c:shades[k]})));
+  $('dStats').innerHTML=stats([['Платежи в месяц',rub(month)],['Ближайший',first?first.n.dt.getDate()+' '+MON[first.n.dt.getMonth()].slice(0,3):'—'],['Кредитки',lim?pct(used,lim)+'% лимита':'—']]);
+  const left=sum(pays.filter(p=>!p.n.paid),p=>num(p.d.pay));
+  $('payMonth').textContent=left?'осталось '+rub(left):'всё оплачено';
+  $('payList').innerHTML=pays.map(({d,n})=>{
+    const when=n.dt.getDate()+' '+MON[n.dt.getMonth()]+' · '+(n.paid?'оплачено, следующий':n.late?'срок прошёл, отметьте оплату':n.days===0?'сегодня':n.days===1?'завтра':'через '+n.days+' дн.');
+    return `<div class="log"><div>${esc(d.name)}<p class="sub">${esc(d.who)}${d.who?' · ':''}${n.paid?n.dt.getDate()+' '+MON[n.dt.getMonth()]+' следующий':when}</p></div><span class="val">${rub(num(d.pay))}</span><button class="chip${n.paid?' on':''}" data-paid="${d.id}">${n.paid?'✓ Оплачено':'Оплачено'}</button></div>`}).join('')
+    ||'<p class="empty">Добавьте долг с платежом и днём платежа.</p>';
+  $('dList').innerHTML=Object.keys(DT).map(k=>{
+    const a=S.debts.filter(d=>d.type===k);if(!a.length)return'';
+    return `<div class="card"><p class="head"><span>${DT[k]}</span><span>${rub(sum(a,d=>num(d.bal)))}</span></p>${a.map(d=>{
+      let s=[esc(d.who)];
+      if(d.type==='card'&&num(d.lim))s.push('доступно '+rub(num(d.lim)-num(d.bal))+' из '+rub(num(d.lim)));
+      if(d.type!=='card'&&num(d.pay))s.push('осталось ≈ '+Math.ceil(num(d.bal)/num(d.pay))+' плат.');
+      if(num(d.rate))s.push(String(d.rate).replace('.',',')+'%');
+      const bar=d.type==='card'&&num(d.lim)?`<div class="bar"><i style="width:${Math.min(100,num(d.bal)/num(d.lim)*100)}%"></i></div>`:'';
+      return `<div class="log"><div>${esc(d.name)}<p class="sub">${s.filter(Boolean).join(' · ')}</p>${bar}</div>${edVal('debts',d.id,'bal',d.bal,rub(num(d.bal)))}${delBtn('debts',d.id)}</div>`}).join('')}</div>`}).join('')
+    ||'<div class="card"><p class="empty">Долгов нет. Так держать.</p></div>';
+}
+
+/* КРИПТА */
+function rCry(){
+  const t=sum(S.crypto,cryRub),cm=coins();
+  const rows=Object.keys(cm).map(k=>({k,q:cm[k],v:cm[k]*rate(k)})).filter(r=>r.q>0).sort((a,b)=>b.v-a.v);
+  const ch=sum(rows,r=>r.v*(S.chg[r.k]||0));
+  $('cBig').innerHTML=fmt(t)+'<small>₽</small>';
+  $('cSub').textContent=rate('USD')?'≈ $'+fmt(t/rate('USD')):'';
+  const shades=['var(--g1)','var(--g2)','var(--g3)'];
+  $('cShare').innerHTML=shareBar(rows.map((r,i)=>({v:r.v,c:shades[Math.min(i,2)]})));
+  const places=new Set(S.crypto.map(c=>c.place.trim()));
+  $('cStats').innerHTML=stats([['Кошельков',places.size],['Монет',rows.length],['За 24 ч',Object.keys(S.chg).length&&t?(ch>=0?'+':'−')+rub(Math.abs(ch/100)):'—']]);
+  $('coinList').innerHTML=rows.map(r=>`<div class="log"><div>${NAME[r.k]||esc(r.k)}<p class="sub">${r.k==='JET'?'':esc(qty(r.q,r.k))+' · '}${pct(r.v,t)}%</p><div class="bar"><i style="width:${t?r.v/t*100:0}%"></i></div></div><span class="val">${rub(r.v)}</span></div>`).join('')||'<p class="empty">Добавьте первую монету в форме.</p>';
+  const gr=groupBy(S.crypto,c=>c.place.trim()||'Без названия');
+  $('wList').innerHTML=[...gr].map(([n,a])=>({n,a,v:sum(a,cryRub)})).sort((a,b)=>b.v-a.v).map(g=>`<div class="card"><p class="head"><span>${esc(g.n)}</span><span>${rub(g.v)}</span></p>${g.a.map(c=>{
+    if(c.kind==='ton'){const f=c.fetched;
+      return `<div class="log"><div>TON-адрес<p class="sub">${esc(c.address.slice(0,6)+'…'+c.address.slice(-4))} · ${f?esc(qty(f.ton,'TON')+(f.usdt?' + '+qty(f.usdt,'USDT'):'')):'нажмите «Обновить» на «Обзоре»'}${c.error?' · '+esc(c.error):''}</p></div><span class="val">${rub(cryRub(c))}</span>${delBtn('crypto',c.id)}</div>`}
+    return `<div class="log"><div>${NAME[c.cur]||esc(c.cur)}<p class="sub">≈ ${rub(cryRub(c))}</p></div>${edVal('crypto',c.id,'amount',c.amount,qty(num(c.amount),c.cur))}${delBtn('crypto',c.id)}</div>`}).join('')}</div>`).join('');
+}
+
+/* ЕЩЁ */
+$('rateInputs').innerHTML=R.map(r=>`<div><p class="lbl">${r.n}${r.u?', '+r.u:''}, ₽</p><input id="r-${r.k}" inputmode="decimal"></div>`).join('');
+R.forEach(r=>$('r-'+r.k).oninput=e=>{S.rates[r.k]=num(e.target.value);delete S.chg[r.k];S.src[r.g]='Курс вписан вручную.';render(true)});
+
+function render(keepRates){
+  rSum();rBank();rDebt();rCry();
+  if(!keepRates)R.forEach(r=>{$('r-'+r.k).value=S.rates[r.k]??''});
+  save();
+  const e=$('ein');if(e){e.focus();e.select()}
+}
+
+/* вкладки */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+  window.scrollTo(0,0);
+  const nv=b.parentNode;nv.scrollTo({left:b.offsetLeft-(nv.clientWidth-b.offsetWidth)/2,behavior:'smooth'});
+});
+
+/* переключатели в формах */
+function seg(id,cb){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.v)})}
+const DPH={credit:'Например: потребкредит',card:'Например: кредитная карта',inst:'Например: Сплит, телефон',loan:'Например: займ у друга'};
+seg('dSeg',v=>{dType=v;$('limBox').hidden=v!=='card';$('d-name').placeholder=DPH[v];$('d-who').placeholder=v==='loan'?'У кого заняли':'Например: Сбербанк'});
+seg('cSeg',v=>{cKind=v;$('cManual').hidden=v==='ton';$('cTon').hidden=v!=='ton';$('c-place').placeholder=v==='ton'?'Например: Tonkeeper':'Например: OKX'});
+
+/* формы */
+$('bForm').onsubmit=e=>{e.preventDefault();
+  const bank=$('b-bank').value.trim(),v=num($('b-amount').value);
+  if(!bank){$('b-bank').focus();return}
+  if(!$('b-amount').value.trim()){$('b-amount').focus();return}
+  S.banks.push({id:Date.now(),bank,name:$('b-name').value.trim()||'Счёт',amount:v,cur:$('b-cur').value});
+  ['b-name','b-amount'].forEach(i=>$(i).value='');render()};
+$('dForm').onsubmit=e=>{e.preventDefault();
+  const name=$('d-name').value.trim(),bal=num($('d-bal').value),day=Math.round(num($('d-day').value));
+  if(!name){$('d-name').focus();return}
+  if(!(bal>0)){$('d-bal').focus();return}
+  if($('d-day').value.trim()&&!(day>=1&&day<=31)){$('dMsg').textContent='День платежа — число от 1 до 31.';return}
+  const d={id:Date.now(),type:dType,name,who:$('d-who').value.trim(),bal,pay:num($('d-pay').value),day:day||null,rate:num($('d-rate').value)||null};
+  if(dType==='card')d.lim=num($('d-lim').value);
+  S.debts.push(d);['d-name','d-who','d-bal','d-lim','d-pay','d-day','d-rate'].forEach(i=>$(i).value='');$('dMsg').textContent='';render()};
+$('cForm').onsubmit=e=>{e.preventDefault();
+  const place=$('c-place').value.trim();
+  if(!place){$('c-place').focus();return}
+  if(cKind==='ton'){const a=$('c-addr').value.trim();
+    if(!/^[A-Za-z0-9_-]{48}$/.test(a)&&!/^-?\d:[0-9a-fA-F]{64}$/.test(a)){$('cMsg').textContent='Адрес выглядит неверно: обычно 48 символов, начинается с UQ или EQ.';return}
+    S.crypto.push({id:Date.now(),kind:'ton',place,address:a});$('c-addr').value='';$('cMsg').textContent='';render();refresh();return}
+  if(!$('c-amount').value.trim()){$('c-amount').focus();return}
+  S.crypto.push({id:Date.now(),kind:'manual',place,cur:$('c-cur').value,amount:num($('c-amount').value)});
+  $('c-amount').value='';$('cMsg').textContent='';render()};
+
+/* удаление, правка, оплата */
+document.addEventListener('click',e=>{
+  const del=e.target.closest('[data-del]');
+  if(del){const [coll,id]=del.dataset.del.split(':');
+    if(del.classList.contains('ask')){S[coll]=S[coll].filter(x=>String(x.id)!==id);render()}
+    else{del.classList.add('ask');del.textContent='Удалить?';setTimeout(()=>{if(del.isConnected){del.classList.remove('ask');del.textContent='×'}},3000)}
+    return}
+  const ed=e.target.closest('[data-ed]');
+  if(ed){editing=ed.dataset.ed;render();return}
+  const pd=e.target.closest('[data-paid]');
+  if(pd){const d=S.debts.find(x=>String(x.id)===pd.dataset.paid),m=ym(new Date());
+    if(d.paid===m){d.paid=null}else{d.paid=m;if(d.type!=='card'&&num(d.pay))d.bal=Math.max(0,Math.round((num(d.bal)-num(d.pay))*100)/100)}
+    render()}
+});
+function commit(el){
+  if(!el||!el.dataset.save||el.dataset.done)return;el.dataset.done=1;
+  const [coll,id,f]=el.dataset.save.split(':'),x=S[coll].find(i=>String(i.id)===id),v=num(el.value);
+  if(x&&el.value.trim()!==''&&v>=0)x[f]=v;
+  editing=null;render()}
+document.addEventListener('focusout',e=>{if(e.target.id==='ein')commit(e.target)});
+document.addEventListener('keydown',e=>{if(e.target.id==='ein'){if(e.key==='Enter')commit(e.target);if(e.key==='Escape'){e.target.dataset.done=1;editing=null;render()}}});
+
+/* копия */
+$('bkShow').onclick=()=>{$('backup').value=JSON.stringify(S);$('backup').focus();$('backup').select();$('bkMsg').textContent='Текст выделен. Скопируйте его и сохраните в Заметках.'};
+$('bkLoad').onclick=()=>{try{const d=JSON.parse($('backup').value);if(!Array.isArray(d.banks))throw 0;S=d;['debts','crypto'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{};render();$('bkMsg').textContent='Копия загружена.'}catch(e){$('bkMsg').textContent='Не получилось прочитать копию. Проверьте, что текст вставлен целиком.'}};
+$('clear').onclick=e=>{const b=e.currentTarget;
+  if(b.dataset.ok){S.banks=[];S.debts=[];S.crypto=[];delete b.dataset.ok;b.textContent='Удалить все данные';render();$('bkMsg').textContent='Все данные удалены.'}
+  else{b.dataset.ok=1;b.textContent='Нажмите ещё раз для подтверждения';setTimeout(()=>{if(b.dataset.ok){delete b.dataset.ok;b.textContent='Удалить все данные'}},3000)}};
+
+/* обновление из интернета (работает на своём хостинге) */
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+const hm=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+async function refresh(){
+  $('status').textContent='Обновляю…';const res=[];
+  try{const d=await getJSON('https://www.cbr-xml-daily.ru/daily_json.js');
+    ['USD','EUR','CNY'].forEach(k=>{const v=d.Valute[k];S.rates[k]=Math.round(v.Value/v.Nominal*100)/100;S.chg[k]=(v.Value-v.Previous)/v.Previous*100});
+    S.src.fx='Официальный курс ЦБ РФ на '+new Date(d.Date).toLocaleDateString('ru-RU');res.push(1)}catch(e){res.push(0)}
+  try{const ids={USDT:'tether',TON:'the-open-network',BTC:'bitcoin',ETH:'ethereum',OKB:'okb'};
+    const d=await getJSON('https://api.coingecko.com/api/v3/simple/price?ids='+Object.values(ids).join(',')+'&vs_currencies=rub&include_24hr_change=true');
+    Object.keys(ids).forEach(k=>{const v=d[ids[k]];if(v&&v.rub){S.rates[k]=v.rub;S.chg[k]=v.rub_24h_change??null}});
+    S.src.cr='CoinGecko, обновлено в '+hm()+'. Изменение за 24 ч.';res.push(1)}catch(e){res.push(0)}
+  try{const usd=rate('USD'),oz=31.1035,lb=0.45359237;
+    const [au,ag,pd,cu]=await Promise.all(['XAU','XAG','XPD','HG'].map(s=>getJSON('https://api.gold-api.com/price/'+s)));
+    S.rates.XAU=au.price*usd/oz;S.rates.XAG=ag.price*usd/oz;S.rates.XPD=pd.price*usd/oz;S.rates.XCU=cu.price/lb*usd;
+    ['XAU','XAG','XPD','XCU'].forEach(k=>delete S.chg[k]);
+    S.src.mt='Мировые биржевые цены (gold-api.com) в пересчёте по курсу ЦБ, '+hm()+'.';res.push(1)}catch(e){res.push(0)}
+  for(const c of S.crypto.filter(x=>x.kind==='ton')){
+    try{const a=encodeURIComponent(c.address);
+      const acc=await getJSON('https://tonapi.io/v2/accounts/'+a);
+      const js=await getJSON('https://tonapi.io/v2/accounts/'+a+'/jettons?currencies=rub');
+      let usdt=0,otherRub=0;
+      for(const b of js.balances||[]){const q=Number(b.balance)/10**(+(b.jetton.decimals??9));
+        if(b.jetton.symbol==='USD₮'||b.jetton.symbol==='USDT')usdt+=q;else otherRub+=q*(b.price?.prices?.RUB||0)}
+      c.fetched={ton:Number(acc.balance)/1e9,usdt,otherRub,at:Date.now()};delete c.error;res.push(1)
+    }catch(e){c.error='баланс не получен';res.push(0)}}
+  render();
+  const ok=res.filter(Boolean).length;
+  $('status').textContent=!ok?'Нет связи с интернет-сервисами. В предпросмотре Claude это нормально: на своём хостинге обновление заработает.'
+    :ok<res.length?'Обновлено частично в '+hm()+'. Остальное осталось прежним.':'Всё обновлено в '+hm()+'.';
+}
+$('refresh').onclick=refresh;
+
+/* свайп между вкладками */
+{
+  const tabs=[...document.querySelectorAll('nav button')];
+  const cur=()=>tabs.findIndex(b=>b.classList.contains('on'));
+  let x0=0,y0=0,dx=0,lock=null,sec=null;
+  const main=document.querySelector('main');
+  main.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1||e.target.closest('input,textarea,select,.seg'))return;
+    x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;lock=null;sec=document.querySelector('section.on');
+  },{passive:true});
+  main.addEventListener('touchmove',e=>{
+    if(!sec)return;
+    const mx=e.touches[0].clientX-x0,my=e.touches[0].clientY-y0;
+    if(lock===null&&(Math.abs(mx)>10||Math.abs(my)>10))lock=Math.abs(mx)>Math.abs(my)*1.3?'x':'y';
+    if(lock!=='x')return;
+    const i=cur();dx=mx;
+    if((i===0&&dx>0)||(i===tabs.length-1&&dx<0))dx/=3;
+    sec.classList.add('drag');sec.style.transform=`translateX(${dx}px)`;sec.style.opacity=1-Math.min(.5,Math.abs(dx)/600);
+  },{passive:true});
+  main.addEventListener('touchend',()=>{
+    if(!sec)return;
+    const s=sec;sec=null;s.classList.remove('drag');
+    if(lock!=='x')return;
+    const i=cur(),n=dx<-60?i+1:dx>60?i-1:i;
+    if(n!==i&&tabs[n]){
+      s.style.transform='';s.style.opacity='';
+      const next=document.getElementById(tabs[n].dataset.t);next.style.setProperty('--dx',(n>i?40:-40)+'px');
+      tabs[n].click();
+      setTimeout(()=>next.style.removeProperty('--dx'),300);
+    }else{
+      s.classList.add('back');s.style.transform='';s.style.opacity='';
+      setTimeout(()=>s.classList.remove('back'),220);
+    }
+  });
+}
+render();
+}
+</script>
+
+</body>
+</html>
