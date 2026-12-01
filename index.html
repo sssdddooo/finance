@@ -126,6 +126,18 @@ input::placeholder{color:var(--mute);opacity:.7}
 @keyframes spUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes spOut{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#splash{display:none}}
+[hidden]{display:none!important}
+
+/* экран входа */
+#auth{position:fixed;inset:0;z-index:9000;background:#000;color:#fff;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));--bg:#000;--ink:#fff;--mute:#d6d6d6;--line:rgba(255,255,255,.28);--pill:#fff;--pillink:#000}
+#auth::before{content:"";position:fixed;inset:0;background:radial-gradient(closest-side,#fff,#000) 0 0/6px 6px;filter:brightness(.55) contrast(2.2);opacity:.4;-webkit-mask-image:radial-gradient(60% 40% at 85% 5%,#000,transparent 70%),radial-gradient(60% 40% at 10% 100%,#000,transparent 70%);mask-image:radial-gradient(60% 40% at 85% 5%,#000,transparent 70%),radial-gradient(60% 40% at 10% 100%,#000,transparent 70%);pointer-events:none}
+.authbox{position:relative;width:100%;max-width:400px}
+.authlogo svg{display:block;width:180px;height:auto;margin:0 auto;color:#fff}
+.authfin{text-align:center;font-size:20px;font-weight:500;color:#d6d6d6;margin:10px 0 28px}
+#auth .seg{background:#000}
+#auth input{background:#000}
+.link{display:block;width:100%;min-height:44px;margin-top:6px;background:none;border:0;color:#d6d6d6;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
+.authnote{text-align:center;margin-top:20px}
 </style>
 </head>
 <body>
@@ -135,6 +147,22 @@ input::placeholder{color:var(--mute);opacity:.7}
   <span class="sep"></span><span class="fin">финансы</span>
 </header>
 <div id="splash" aria-hidden="true"></div>
+<div id="auth" hidden>
+  <div class="authbox">
+    <div class="authlogo" id="authLogo"></div>
+    <p class="authfin">финансы</p>
+    <div class="seg" id="aSeg"><button type="button" class="on" data-v="in">Вход</button><button type="button" data-v="up">Регистрация</button></div>
+    <form id="aForm" novalidate>
+      <div class="f"><p class="lbl">Почта</p><input id="a-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@mail.ru"></div>
+      <div class="f"><p class="lbl">Пароль</p><input id="a-pass" type="password" autocomplete="current-password" placeholder="Не меньше 6 символов"></div>
+      <div class="f" id="a-pass2box" hidden><p class="lbl">Повторите пароль</p><input id="a-pass2" type="password" autocomplete="new-password"></div>
+      <button class="btn mt" type="submit" id="aBtn">Войти</button>
+      <button class="link" type="button" id="aForgot">Забыли пароль?</button>
+      <p class="status" id="aMsg" role="alert"></p>
+    </form>
+    <p class="sub authnote">Данные хранятся в вашем аккаунте и видны только вам.</p>
+  </div>
+</div>
 <script>
 (function(){try{var sp=document.getElementById('splash'),lg=document.querySelector('header.brand svg');
 if(!sp)return;if(lg){var c=lg.cloneNode(true);c.removeAttribute('role');sp.appendChild(c);}
@@ -289,7 +317,12 @@ var rm=function(){if(sp.parentNode)sp.parentNode.removeChild(sp)};setTimeout(rm,
 
 <!-- 5. ЕЩЁ -->
 <section id="more">
-  <h1>Курсы вручную и копия</h1>
+  <h1>Аккаунт и настройки</h1>
+  <div class="card" id="accCard">
+    <p class="head"><span>Аккаунт</span></p>
+    <p class="sub" style="margin:0 0 12px" id="accInfo">Проверяю вход…</p>
+    <button class="btn ghost" id="logout" hidden>Выйти из аккаунта</button>
+  </div>
   <div class="card">
     <p class="head"><span>Курсы в рублях</span></p>
     <p class="sub" style="margin:0 0 12px">Обновляются сами кнопкой на «Обзоре», когда сайт открыт со своего хостинга. Здесь их можно поправить вручную.</p>
@@ -339,8 +372,8 @@ const SAMPLE={
     {id:11,kind:'manual',place:'Wallet в Telegram',cur:'TON',amount:35},
     {id:12,kind:'manual',place:'Wallet в Telegram',cur:'USDT',amount:150}]};
 
-let S=null;
-try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+let S=null,hadLocal=false;
+try{S=JSON.parse(localStorage.getItem(KEY));hadLocal=!!S}catch(e){}
 if(!S){
   S=JSON.parse(JSON.stringify(SAMPLE));
   try{const old=JSON.parse(localStorage.getItem('my-accounts-v1'));
@@ -363,7 +396,7 @@ const rub=n=>fmt(n)+' ₽';
 const fr=v=>v>=1000?fmt(v):v.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
 const qty=(n,c)=>n.toLocaleString('ru-RU',{maximumFractionDigits:['BTC','ETH'].includes(c)?6:2})+' '+(c==='USDTTON'?'USDT':c);
 const rate=c=>c==='RUB'||c==='JET'?1:num(S.rates[c==='USDTTON'?'USDT':c]);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(window.__cloudSave)window.__cloudSave(S)};
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 const MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 
@@ -652,7 +685,81 @@ $('refresh').onclick=refresh;
   main.addEventListener('touchend',end);
   main.addEventListener('touchcancel',end);
 }
+const norm=()=>{['banks','debts','crypto'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{}};
+window.__app={key:KEY,hadLocal,get:()=>S,
+  set:d=>{S=d;norm();editing=null;render()},
+  sampleOnly:()=>[...S.banks,...S.debts].every(x=>/\(пример\)/.test(x.name))&&S.crypto.every(c=>c.id<=12),
+  empty:()=>({rates:{...S.rates},chg:{...S.chg},src:{...S.src},banks:[],debts:[],crypto:[]})};
 render();
+}
+</script>
+<script type="module">
+/* аккаунт: вход и хранение данных в Firebase (работает на сайте github.io) */
+const cfg={apiKey:"AIzaSyDcKoOYZB1SKVaxZNb8gUIJ2-CKoK68Tlw",authDomain:"ayra-finance.firebaseapp.com",projectId:"ayra-finance",storageBucket:"ayra-finance.firebasestorage.app",messagingSenderId:"652436939680",appId:"1:652436939680:web:d3c1dff3ea74746738fac5"};
+const V='10.12.2',U='https://www.gstatic.com/firebasejs/'+V+'/';
+const $=id=>document.getElementById(id);
+const app=window.__app;
+const info=t=>{$('accInfo').textContent=t};
+let A,Au,F;
+try{[A,Au,F]=await Promise.all([import(U+'firebase-app.js'),import(U+'firebase-auth.js'),import(U+'firebase-firestore.js')])}catch(e){}
+if(!A||!app){
+  info('Вход в аккаунт работает только на вашем сайте (github.io). Здесь данные хранятся только на этом устройстве.');
+}else{
+  const fa=A.initializeApp(cfg),auth=Au.getAuth(fa),db=F.getFirestore(fa);
+  auth.languageCode='ru';
+  const ov=$('auth'),lg=document.querySelector('header.brand svg');
+  if(lg){const c=lg.cloneNode(true);c.removeAttribute('role');$('authLogo').appendChild(c)}
+  let mode='in',ref=null,email='',timer=null,pending=null;
+  const hm=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  const ERR={'auth/invalid-email':'Почта написана с ошибкой.','auth/missing-email':'Впишите почту.','auth/user-not-found':'Аккаунт с такой почтой не найден.','auth/wrong-password':'Неверный пароль.','auth/invalid-credential':'Неверная почта или пароль.','auth/email-already-in-use':'Аккаунт с такой почтой уже есть. Откройте «Вход».','auth/weak-password':'Пароль слишком простой: нужно не меньше 6 символов.','auth/too-many-requests':'Слишком много попыток. Подождите несколько минут.','auth/network-request-failed':'Нет интернета. Проверьте связь и попробуйте снова.','auth/missing-password':'Впишите пароль.'};
+  const msg=t=>{$('aMsg').textContent=t};
+  const errText=e=>ERR[e&&e.code]||'Что-то пошло не так. Попробуйте ещё раз.';
+  document.querySelectorAll('#aSeg button').forEach(b=>b.onclick=()=>{
+    mode=b.dataset.v;document.querySelectorAll('#aSeg button').forEach(x=>x.classList.toggle('on',x===b));
+    $('a-pass2box').hidden=mode!=='up';$('aBtn').textContent=mode==='up'?'Создать аккаунт':'Войти';
+    $('a-pass').autocomplete=mode==='up'?'new-password':'current-password';$('aForgot').hidden=mode==='up';msg('')});
+  $('aForm').onsubmit=async e=>{
+    e.preventDefault();
+    const em=$('a-email').value.trim(),pw=$('a-pass').value;
+    if(!em){msg('Впишите почту.');return}
+    if(pw.length<6){msg('Пароль должен быть не короче 6 символов.');return}
+    if(mode==='up'&&pw!==$('a-pass2').value){msg('Пароли не совпадают.');return}
+    $('aBtn').disabled=true;msg(mode==='up'?'Создаю аккаунт…':'Вхожу…');
+    try{mode==='up'?await Au.createUserWithEmailAndPassword(auth,em,pw):await Au.signInWithEmailAndPassword(auth,em,pw);msg('')}
+    catch(err){msg(errText(err))}
+    $('aBtn').disabled=false};
+  $('aForgot').onclick=async()=>{
+    const em=$('a-email').value.trim();
+    if(!em){msg('Впишите почту выше, и я пришлю на неё ссылку для нового пароля.');return}
+    try{await Au.sendPasswordResetEmail(auth,em);msg('Письмо отправлено на '+em+'. Если его нет, проверьте папку «Спам».')}
+    catch(err){msg(errText(err))}};
+  const flush=async()=>{
+    if(!pending||!ref)return;const s=pending;pending=null;
+    try{await F.setDoc(ref,{data:JSON.stringify(s),updatedAt:F.serverTimestamp()});info('Вы вошли как '+email+'. Сохранено в аккаунт в '+hm()+'.')}
+    catch(e){pending=pending||s;info('Вы вошли как '+email+'. Нет связи: изменения сохранены на телефоне и отправятся при следующей правке.')}};
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(timer);flush()}});
+  const lo=$('logout');
+  lo.onclick=async()=>{
+    if(!lo.dataset.ok){lo.dataset.ok=1;lo.textContent='Нажмите ещё раз, чтобы выйти';setTimeout(()=>{delete lo.dataset.ok;lo.textContent='Выйти из аккаунта'},3000);return}
+    clearTimeout(timer);await flush();window.__cloudSave=null;
+    try{localStorage.removeItem(app.key)}catch(e){}
+    await Au.signOut(auth);location.reload()};
+  Au.onAuthStateChanged(auth,async user=>{
+    if(!user){ref=null;window.__cloudSave=null;ov.hidden=false;lo.hidden=true;info('Вход не выполнен.');return}
+    ov.hidden=true;lo.hidden=false;email=user.email||'';ref=F.doc(db,'users',user.uid);
+    info('Вы вошли как '+email+'. Загружаю данные…');
+    try{
+      const snap=await F.getDoc(ref);
+      let first=null;
+      if(snap.exists()&&snap.data().data)app.set(JSON.parse(snap.data().data));
+      else{first=app.sampleOnly()?app.empty():app.get();app.set(first)}
+      window.__cloudSave=s=>{pending=JSON.parse(JSON.stringify(s));clearTimeout(timer);timer=setTimeout(flush,800)};
+      if(first){pending=first;await flush()}
+      else info('Вы вошли как '+email+'. Данные загружены из аккаунта.');
+    }catch(e){
+      info('Не удалось загрузить данные из аккаунта. Проверьте интернет и откройте приложение заново. Пока изменения в аккаунт не сохраняются.');
+    }
+  });
 }
 </script>
 
