@@ -143,6 +143,7 @@ input::placeholder{color:var(--mute);opacity:.7}
 #auth input{background:#000}
 .link{display:block;width:100%;min-height:44px;margin-top:6px;background:none;border:0;color:#d6d6d6;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
 .authnote{text-align:center;margin-top:20px}
+.or{text-align:center;color:#d6d6d6;font-size:13px;margin:16px 0}
 </style>
 </head>
 <body>
@@ -156,6 +157,8 @@ input::placeholder{color:var(--mute);opacity:.7}
   <div class="authbox">
     <div class="authlogo" id="authLogo"></div>
     <p class="authfin">финансы</p>
+    <button class="btn ghost" type="button" id="aGoogle">Войти через Google</button>
+    <p class="or">или по почте</p>
     <div class="seg" id="aSeg"><button type="button" class="on" data-v="in">Вход</button><button type="button" data-v="up">Регистрация</button></div>
     <form id="aForm" novalidate>
       <div class="f"><p class="lbl">Почта</p><input id="a-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@mail.ru"></div>
@@ -333,7 +336,9 @@ var rm=function(){if(sp.parentNode)sp.parentNode.removeChild(sp)};setTimeout(rm,
   <div class="card" id="accCard">
     <p class="head"><span>Аккаунт</span></p>
     <p class="sub" style="margin:0 0 12px" id="accInfo">Проверяю вход…</p>
-    <button class="btn ghost" id="logout" hidden>Выйти из аккаунта</button>
+    <button class="btn ghost" id="linkG" hidden>Привязать Google-аккаунт</button>
+    <p class="status mt" id="accMsg"></p>
+    <button class="btn ghost mt" id="logout" hidden>Выйти из аккаунта</button>
   </div>
   <div class="card">
     <p class="head"><span>Курсы в рублях</span></p>
@@ -775,7 +780,7 @@ if(!A||!app){
   if(lg){const c=lg.cloneNode(true);c.removeAttribute('role');$('authLogo').appendChild(c)}
   let mode='in',ref=null,email='',timer=null,pending=null;
   const hm=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
-  const ERR={'auth/invalid-email':'Почта написана с ошибкой.','auth/missing-email':'Впишите почту.','auth/user-not-found':'Аккаунт с такой почтой не найден.','auth/wrong-password':'Неверный пароль.','auth/invalid-credential':'Неверная почта или пароль.','auth/email-already-in-use':'Аккаунт с такой почтой уже есть. Откройте «Вход».','auth/weak-password':'Пароль слишком простой: нужно не меньше 6 символов.','auth/too-many-requests':'Слишком много попыток. Подождите несколько минут.','auth/network-request-failed':'Нет интернета. Проверьте связь и попробуйте снова.','auth/missing-password':'Впишите пароль.'};
+  const ERR={'auth/invalid-email':'Почта написана с ошибкой.','auth/missing-email':'Впишите почту.','auth/user-not-found':'Аккаунт с такой почтой не найден.','auth/wrong-password':'Неверный пароль.','auth/invalid-credential':'Неверная почта или пароль.','auth/email-already-in-use':'Аккаунт с такой почтой уже есть. Откройте «Вход».','auth/weak-password':'Пароль слишком простой: нужно не меньше 6 символов.','auth/too-many-requests':'Слишком много попыток. Подождите несколько минут.','auth/network-request-failed':'Нет интернета. Проверьте связь и попробуйте снова.','auth/missing-password':'Впишите пароль.','auth/popup-closed-by-user':'Окно входа закрыто.','auth/cancelled-popup-request':'Окно входа закрыто.','auth/popup-blocked':'Safari не открыл окно Google. Попробуйте ещё раз или войдите по почте.','auth/operation-not-allowed':'Вход через Google ещё не включён в настройках Firebase.','auth/unauthorized-domain':'Сайт не добавлен в Authorized domains в Firebase.','auth/account-exists-with-different-credential':'Аккаунт с этой почтой уже есть. Войдите по почте и паролю, затем привяжите Google во вкладке «Ещё».','auth/credential-already-in-use':'Этот Google-аккаунт уже привязан к другому аккаунту приложения.','auth/provider-already-linked':'Google уже привязан.','auth/requires-recent-login':'Для этого нужно выйти и войти заново.'};
   const msg=t=>{$('aMsg').textContent=t};
   const errText=e=>ERR[e&&e.code]||'Что-то пошло не так. Попробуйте ещё раз.';
   document.querySelectorAll('#aSeg button').forEach(b=>b.onclick=()=>{
@@ -797,6 +802,19 @@ if(!A||!app){
     if(!em){msg('Впишите почту выше, и я пришлю на неё ссылку для нового пароля.');return}
     try{await Au.sendPasswordResetEmail(auth,em);msg('Письмо отправлено на '+em+'. Если его нет, проверьте папку «Спам».')}
     catch(err){msg(errText(err))}};
+  const gp=new Au.GoogleAuthProvider();gp.setCustomParameters({prompt:'select_account'});
+  const standaloneNote=navigator.standalone?' В приложении с экрана «Домой» окно Google может не открыться: тогда входите по почте и паролю.':'';
+  $('aGoogle').onclick=async()=>{
+    msg('Открываю окно Google…');
+    try{await Au.signInWithPopup(auth,gp);msg('')}catch(err){msg(errText(err)+(err&&/popup/.test(err.code||'')?standaloneNote:''))}};
+  const updLink=u=>{
+    const g=u.providerData.some(p=>p.providerId==='google.com'),pw=u.providerData.some(p=>p.providerId==='password');
+    $('linkG').hidden=g;
+    $('accMsg').textContent='Способ входа: '+[pw&&'почта и пароль',g&&'Google'].filter(Boolean).join(' или ')+'.'};
+  $('linkG').onclick=async()=>{
+    $('accMsg').textContent='Открываю окно Google…';
+    try{await Au.linkWithPopup(auth.currentUser,gp);await auth.currentUser.reload();updLink(auth.currentUser);$('accMsg').textContent+=' Google привязан: теперь можно входить и так.'}
+    catch(err){$('accMsg').textContent=errText(err)}};
   const flush=async()=>{
     if(!pending||!ref)return;const s=pending;pending=null;
     try{await F.setDoc(ref,{data:JSON.stringify(s),updatedAt:F.serverTimestamp()});info('Вы вошли как '+email+'. Сохранено в аккаунт в '+hm()+'.')}
@@ -809,8 +827,8 @@ if(!A||!app){
     try{localStorage.removeItem(app.key)}catch(e){}
     await Au.signOut(auth);location.reload()};
   Au.onAuthStateChanged(auth,async user=>{
-    if(!user){ref=null;window.__cloudSave=null;ov.hidden=false;lo.hidden=true;info('Вход не выполнен.');return}
-    ov.hidden=true;lo.hidden=false;email=user.email||'';ref=F.doc(db,'users',user.uid);
+    if(!user){ref=null;window.__cloudSave=null;ov.hidden=false;lo.hidden=true;$('linkG').hidden=true;$('accMsg').textContent='';info('Вход не выполнен.');return}
+    ov.hidden=true;lo.hidden=false;updLink(user);email=user.email||'';ref=F.doc(db,'users',user.uid);
     info('Вы вошли как '+email+'. Загружаю данные…');
     try{
       const snap=await F.getDoc(ref);
