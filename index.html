@@ -91,6 +91,13 @@ h1{font-size:28px;line-height:1.2;font-weight:500;letter-spacing:-.02em;margin:0
 #spCats summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mute);font-size:14px}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;height:48px;line-height:46px;text-align:left}
 input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mnav .chip{width:44px;min-height:40px;font-size:20px;padding:0}
+.mnav .chip:disabled{opacity:.3;cursor:default}
+#gAdd{border-top:1px solid var(--line);margin-top:4px}
+#gAdd summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:500}
+input[type=month]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;height:48px;line-height:46px;text-align:left}
+input[type=month]::-webkit-date-and-time-value{text-align:left;margin:0}
 .presets{display:flex;flex-wrap:wrap;gap:6px}
 .chip{flex:none;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
 .chip.on{background:var(--pill);color:var(--pillink);border-color:var(--pill)}
@@ -214,6 +221,22 @@ var rm=function(){if(sp.parentNode)sp.parentNode.removeChild(sp)};setTimeout(rm,
       <p class="sub" id="hNote"></p>
     </div>
     <div class="card">
+      <p class="head"><span>Цели накоплений</span><span id="gT"></span></p>
+      <div id="gList"></div>
+      <details id="gAdd"><summary>+ Новая цель</summary>
+        <form id="gForm">
+          <div class="f"><p class="lbl">Название</p><input id="g-name" placeholder="Например: подушка безопасности" autocomplete="off"></div>
+          <div class="g2 f">
+            <div><p class="lbl">Сколько нужно, ₽</p><input id="g-target" inputmode="decimal" placeholder="300 000"></div>
+            <div><p class="lbl">Уже есть, ₽</p><input id="g-saved" inputmode="decimal" placeholder="0"></div>
+          </div>
+          <div class="f"><p class="lbl">К какому сроку (необязательно)</p><input id="g-dl" type="month"></div>
+          <button class="btn mt" type="submit">Добавить цель</button>
+          <p class="status mt" id="gMsg"></p>
+        </form>
+      </details>
+    </div>
+    <div class="card">
       <p class="head"><span>Капитал по валютам</span><span id="curTotal"></span></p>
       <div id="curList"></div>
     </div>
@@ -333,6 +356,12 @@ var rm=function(){if(sp.parentNode)sp.parentNode.removeChild(sp)};setTimeout(rm,
     <div class="card">
       <p class="head"><span>Последние траты</span></p>
       <div id="spList"></div>
+    </div>
+    <div class="card">
+      <div class="mnav"><button type="button" class="chip" id="mPrev" aria-label="Предыдущий месяц">‹</button><p class="head" style="margin:0"><span id="mTitle">Итоги месяца</span></p><button type="button" class="chip" id="mNext" aria-label="Следующий месяц">›</button></div>
+      <div class="stats" id="mStats" style="margin-top:14px"></div>
+      <p class="sub" id="mNote"></p>
+      <div id="mCats" style="margin-top:8px"></div>
     </div>
     <div class="card">
       <p class="head"><span id="buPayHead">Платежи месяца</span><span id="buLeft"></span></p>
@@ -482,7 +511,7 @@ if(!S){
         else S.crypto.push({id:it.id,kind:'manual',place:it.name,cur:it.cur,amount:it.amount})});
     }}catch(e){}
 }
-['banks','debts','crypto','inc','exp','spend','lims'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{};
+['banks','debts','crypto','inc','exp','spend','lims','goals'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{};
 
 let editing=null,dType='credit',cKind='manual';
 const $=id=>document.getElementById(id);
@@ -666,6 +695,54 @@ $('sForm').onsubmit=e=>{e.preventDefault();
   $('s-amount').value='';$('s-note').value='';
   $('sMsg').textContent='Записано: '+rub(amt)+' · '+SC[spCat]+'.';render()};
 
+/* ИТОГИ МЕСЯЦА */
+let mOff=0;
+const mKey=off=>{const n=new Date(),d=new Date(n.getFullYear(),n.getMonth()-off,1);return {k:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),d}};
+function rMonth(){
+  const a=mKey(mOff),b=mKey(mOff+1);
+  const cur=S.spend.filter(x=>x.date.slice(0,7)===a.k),prev=S.spend.filter(x=>x.date.slice(0,7)===b.k);
+  const tc=sum(cur,x=>num(x.amt)),tp=sum(prev,x=>num(x.amt));
+  const pm=MONN[b.d.getMonth()].toLowerCase(),pmP=['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'][b.d.getMonth()];
+  $('mTitle').textContent='Итоги: '+MONN[a.d.getMonth()].toLowerCase()+' '+a.d.getFullYear();
+  $('mNext').disabled=mOff===0;
+  const dlt=(v,p)=>{const d=v-p;return !p&&!v?'—':!p?'новое':(d>0?'+':d<0?'−':'')+rub(Math.abs(d))};
+  const days=mOff===0?new Date().getDate():new Date(a.d.getFullYear(),a.d.getMonth()+1,0).getDate();
+  $('mStats').innerHTML=stats([['Потрачено',rub(tc)],['В '+pmP,tp?rub(tp):'—'],['Разница',tp?dlt(tc,tp):'—']]);
+  $('mNote').textContent=(tc?'В среднем '+rub(tc/days)+' в день.':'')+(mOff===0&&tc?' Месяц ещё идёт, итог изменится.':'');
+  const by={},bp={};cur.forEach(x=>by[x.cat]=(by[x.cat]||0)+num(x.amt));prev.forEach(x=>bp[x.cat]=(bp[x.cat]||0)+num(x.amt));
+  const ks=Object.keys(SC).filter(k=>by[k]||bp[k]).sort((x,y)=>(by[y]||0)-(by[x]||0));
+  const mx=Math.max(1,...ks.map(k=>Math.max(by[k]||0,bp[k]||0)));
+  $('mCats').innerHTML=ks.map(k=>{const v=by[k]||0,p=bp[k]||0;
+    return `<div class="log"><div>${SC[k]}<p class="sub">${pm}: ${p?rub(p):'—'} · ${dlt(v,p)}</p><div class="bar"><i style="width:${v/mx*100}%"></i></div><div class="bar" style="margin-top:3px;height:2px"><i style="width:${p/mx*100}%;background:var(--mute)"></i></div></div><span class="val">${v?rub(v):'—'}</span></div>`}).join('')
+    ||'<p class="empty">В этом месяце трат не записано.</p>';
+  if(ks.length)$('mCats').innerHTML+='<p class="sub">Толстая полоса — этот месяц, тонкая серая — '+pm+'.</p>';
+}
+$('mPrev').onclick=()=>{mOff++;rMonth()};
+$('mNext').onclick=()=>{if(mOff>0){mOff--;rMonth()}};
+
+/* ЦЕЛИ НАКОПЛЕНИЙ */
+const MONG=['январю','февралю','марту','апрелю','маю','июню','июлю','августу','сентябрю','октябрю','ноябрю','декабрю'];
+function rGoals(){
+  const T=sum(S.goals,g=>num(g.target)),Sv=sum(S.goals,g=>Math.min(num(g.saved),num(g.target)));
+  $('gT').textContent=S.goals.length?pct(Sv,T)+'%':'';
+  const now=new Date();
+  $('gList').innerHTML=S.goals.map(g=>{
+    const t=num(g.target),v=num(g.saved),left=Math.max(0,t-v),done=v>=t&&t>0;
+    let plan='';
+    if(done)plan='Цель достигнута';
+    else if(g.dl){const [y,m]=g.dl.split('-').map(Number),ml=(y-now.getFullYear())*12+(m-1-now.getMonth());
+      plan=ml>0?'к '+MONG[m-1]+' '+y+' · откладывать ≈ '+rub(left/ml)+' в месяц':ml===0?'срок в этом месяце · осталось '+rub(left):'срок прошёл';}
+    else plan='осталось '+rub(left);
+    return `<div class="log"><div>${esc(g.name)}<p class="sub">${pct(v,t)}% из ${rub(t)} · ${plan}</p><div class="bar"><i style="width:${t?Math.min(100,v/t*100):0}%"></i></div></div>${edVal('goals',g.id,'saved',g.saved,rub(v))}${delBtn('goals',g.id)}</div>`}).join('')
+    ||'<p class="empty">Поставьте цель: подушка безопасности, отпуск, новый телефон.</p>';
+}
+$('gForm').onsubmit=e=>{e.preventDefault();
+  const name=$('g-name').value.trim(),t=num($('g-target').value);
+  if(!name){$('g-name').focus();return}
+  if(!(t>0)){$('g-target').focus();return}
+  S.goals.push({id:Date.now(),name,target:t,saved:num($('g-saved').value),dl:$('g-dl').value||null});
+  ['g-name','g-target','g-saved','g-dl'].forEach(i=>$(i).value='');$('gAdd').open=false;render()};
+
 const dayOk=v=>{const d=Math.round(num(v));return d>=1&&d<=31?d:0};
 $('eForm').onsubmit=e=>{e.preventDefault();
   const name=$('e-name').value.trim(),amt=num($('e-amount').value),day=dayOk($('e-day').value);
@@ -757,7 +834,7 @@ chipGroup('hPeriod',v=>hP=v);
 
 function render(keepRates){
   recordHist();
-  rSum();rHist();rBank();rDebt();rBud();rCry();
+  rSum();rHist();rGoals();rBank();rDebt();rBud();rMonth();rCry();
   if(!keepRates)R.forEach(r=>{$('r-'+r.k).value=S.rates[r.k]??''});
   save();
   const e=$('ein');if(e){e.focus();e.select()}
@@ -833,7 +910,7 @@ document.addEventListener('keydown',e=>{if(e.target.id==='ein'){if(e.key==='Ente
 
 /* копия */
 $('bkShow').onclick=()=>{$('backup').value=JSON.stringify(S);$('backup').focus();$('backup').select();$('bkMsg').textContent='Текст выделен. Скопируйте его и сохраните в Заметках.'};
-$('bkLoad').onclick=()=>{try{const d=JSON.parse($('backup').value);if(!Array.isArray(d.banks))throw 0;S=d;['debts','crypto','inc','exp','spend','lims'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{};render();$('bkMsg').textContent='Копия загружена.'}catch(e){$('bkMsg').textContent='Не получилось прочитать копию. Проверьте, что текст вставлен целиком.'}};
+$('bkLoad').onclick=()=>{try{const d=JSON.parse($('backup').value);if(!Array.isArray(d.banks))throw 0;S=d;['debts','crypto','inc','exp','spend','lims','goals'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{};render();$('bkMsg').textContent='Копия загружена.'}catch(e){$('bkMsg').textContent='Не получилось прочитать копию. Проверьте, что текст вставлен целиком.'}};
 $('clear').onclick=e=>{const b=e.currentTarget;
   if(b.dataset.ok){S.banks=[];S.debts=[];S.crypto=[];delete b.dataset.ok;b.textContent='Удалить все данные';render();$('bkMsg').textContent='Все данные удалены.'}
   else{b.dataset.ok=1;b.textContent='Нажмите ещё раз для подтверждения';setTimeout(()=>{if(b.dataset.ok){delete b.dataset.ok;b.textContent='Удалить все данные'}},3000)}};
@@ -933,11 +1010,11 @@ $('refresh').onclick=refresh;
   main.addEventListener('touchend',end);
   main.addEventListener('touchcancel',end);
 }
-const norm=()=>{['banks','debts','crypto','inc','exp','spend','lims'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{}};
+const norm=()=>{['banks','debts','crypto','inc','exp','spend','lims','goals'].forEach(k=>S[k]=S[k]||[]);S.rates=S.rates||{};S.chg=S.chg||{};S.src=S.src||{}};
 window.__app={key:KEY,hadLocal,get:()=>S,
   set:d=>{S=d;norm();editing=null;render()},
-  sampleOnly:()=>[...S.banks,...S.debts].every(x=>/\(пример\)/.test(x.name))&&S.crypto.every(c=>c.id<=12)&&!S.inc.length&&!S.exp.length&&!S.spend.length,
-  empty:()=>({rates:{...S.rates},chg:{...S.chg},src:{...S.src},banks:[],debts:[],crypto:[],inc:[],exp:[],spend:[],lims:[]})};
+  sampleOnly:()=>[...S.banks,...S.debts].every(x=>/\(пример\)/.test(x.name))&&S.crypto.every(c=>c.id<=12)&&!S.inc.length&&!S.exp.length&&!S.spend.length&&!S.goals.length,
+  empty:()=>({rates:{...S.rates},chg:{...S.chg},src:{...S.src},banks:[],debts:[],crypto:[],inc:[],exp:[],spend:[],lims:[],goals:[]})};
 render();
 }
 </script>
