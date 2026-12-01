@@ -80,6 +80,11 @@ h1{font-size:28px;line-height:1.2;font-weight:500;letter-spacing:-.02em;margin:0
 .btn{width:100%;min-height:48px;padding:0 24px;background:var(--pill);color:var(--pillink);border:0;border-radius:var(--r-m);font:inherit;font-size:15px;font-weight:500;cursor:pointer;transition:opacity var(--t),transform var(--t);text-shadow:none}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn:active{transform:scale(.98)}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.chips .chip{padding:0 4px;overflow:hidden;text-overflow:ellipsis}
+.hfig{position:relative;height:200px;margin-top:6px}
+.hfig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hfig text{font-size:12px;fill:var(--mute);font-family:inherit;font-variant-numeric:tabular-nums}
 .chip{flex:none;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
 .chip.on{background:var(--pill);color:var(--pillink);border-color:var(--pill)}
 @media (hover:hover){.btn:hover{opacity:.88}nav button:hover{color:var(--ink)}.x:hover{color:var(--ink)}}
@@ -189,6 +194,13 @@ var rm=function(){if(sp.parentNode)sp.parentNode.removeChild(sp)};setTimeout(rm,
       <p class="lbl" style="margin-top:10px" id="netSub"></p>
       <div class="share" id="netShare"></div>
       <div class="stats" id="netStats"></div>
+    </div>
+    <div class="card">
+      <p class="head"><span>История капитала</span><span id="hChg"></span></p>
+      <div class="chips" id="hMetric"><button class="chip on" data-v="0">Капитал</button><button class="chip" data-v="1">Банки</button><button class="chip" data-v="2">Крипта</button><button class="chip" data-v="3">Долги</button></div>
+      <div class="hfig" id="hFig"></div>
+      <div class="chips" id="hPeriod" style="margin:12px 0 0"><button class="chip" data-v="30">30 дней</button><button class="chip on" data-v="90">3 мес.</button><button class="chip" data-v="365">Год</button><button class="chip" data-v="0">Всё</button></div>
+      <p class="sub" id="hNote"></p>
     </div>
     <div class="card">
       <p class="head"><span>Капитал по валютам</span><span id="curTotal"></span></p>
@@ -515,8 +527,60 @@ function rCry(){
 $('rateInputs').innerHTML=R.map(r=>`<div><p class="lbl">${r.n}${r.u?', '+r.u:''}, ₽</p><input id="r-${r.k}" inputmode="decimal"></div>`).join('');
 R.forEach(r=>$('r-'+r.k).oninput=e=>{S.rates[r.k]=num(e.target.value);delete S.chg[r.k];S.src[r.g]='Курс вписан вручную.';render(true)});
 
+/* ИСТОРИЯ КАПИТАЛА: итог каждого дня [чистый, банки, крипта, долги] */
+let hM=0,hP=90;
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dShow=k=>{const p=k.split('-');return p[2]+'.'+p[1]+'.'+p[0]};
+const short=v=>{const a=Math.abs(v),m=v<0?'−':'';return a>=1e6?m+(a/1e6).toLocaleString('ru-RU',{maximumFractionDigits:1})+' млн':a>=1e3?m+Math.round(a/1e3)+' тыс':m+Math.round(a)};
+function recordHist(){
+  S.hist=S.hist||{};
+  const b=sum(S.banks,bankRub),c=sum(S.crypto,cryRub),d=sum(S.debts,x=>num(x.bal));
+  S.hist[dkey(new Date())]=[Math.round(b+c-d),Math.round(b),Math.round(c),Math.round(d)];
+}
+function histPts(){
+  const from=hP?dkey(new Date(Date.now()-hP*864e5)):'';
+  return Object.keys(S.hist||{}).sort().filter(k=>k>=from).map(k=>({k,t:new Date(k+'T00:00:00').getTime(),v:S.hist[k][hM]||0}));
+}
+function drawHist(){
+  const el=$('hFig'),W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  const pts=histPts();if(!pts.length){el.innerHTML='';return}
+  const L=2,R=10,T=22,B=24;
+  let vmin=Math.min(...pts.map(p=>p.v)),vmax=Math.max(...pts.map(p=>p.v));
+  if(vmax===vmin){vmin-=Math.max(1,Math.abs(vmin)*.05);vmax+=Math.max(1,Math.abs(vmax)*.05)}
+  else{const pad=(vmax-vmin)*.12;vmin-=pad;vmax+=pad}
+  const t0=pts[0].t,t1=Math.max(pts[pts.length-1].t,t0+864e5);
+  const X=t=>pts.length===1?W-R:L+(t-t0)/(t1-t0)*(W-L-R),Y=v=>T+(vmax-v)/(vmax-vmin)*(H-T-B);
+  let g='';
+  [vmax,(vmax+vmin)/2,vmin].forEach(v=>{const y=Y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L}" y="${y-6}">${short(v)} ₽</text>`});
+  const line=pts.map(p=>X(p.t).toFixed(1)+','+Y(p.v).toFixed(1)).join(' ');
+  const base=H-B,last=pts[pts.length-1];
+  if(pts.length>1)g+=`<polygon points="${X(t0).toFixed(1)},${base} ${line} ${X(last.t).toFixed(1)},${base}" fill="var(--ink)" opacity=".08"/><polyline points="${line}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  g+=`<circle cx="${X(last.t)}" cy="${Y(last.v)}" r="5" fill="var(--ink)" stroke="var(--card)" stroke-width="3"/>`;
+  const today=last.k===dkey(new Date())?'сегодня':dShow(last.k).slice(0,5);
+  if(pts.length>1)g+=`<text x="${L}" y="${H-4}">${dShow(pts[0].k).slice(0,5)}</text>`;
+  g+=`<text x="${W-R}" y="${H-4}" text-anchor="end">${today}</text>`;
+  el.innerHTML=`<svg role="img" aria-label="График истории капитала">${g}</svg>`;
+}
+function rHist(){
+  const pts=histPts(),n=pts.length,all=Object.keys(S.hist||{}).sort();
+  if(n>1){
+    const a=pts[0].v,b=pts[n-1].v,d=b-a;
+    $('hChg').textContent=(d>0?'+':d<0?'−':'')+rub(Math.abs(d))+(a?' ('+(d>=0?'+':'−')+Math.abs(d/Math.abs(a)*100).toLocaleString('ru-RU',{maximumFractionDigits:1})+'%)':'');
+    $('hNote').textContent='Изменение с '+dShow(pts[0].k)+'. Дней с записями: '+n+'.';
+  }else{
+    $('hChg').textContent='';
+    $('hNote').textContent='История ведётся с '+(all.length?dShow(all[0]):'сегодня')+'. Приложение запоминает итог каждого дня, когда вы его открываете или меняете данные. Через несколько дней здесь появится линия графика.';
+  }
+  drawHist();
+}
+new ResizeObserver(()=>drawHist()).observe($('hFig'));
+const chipGroup=(id,cb)=>document.querySelectorAll('#'+id+' .chip').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' .chip').forEach(x=>x.classList.toggle('on',x===b));cb(+b.dataset.v);rHist()});
+chipGroup('hMetric',v=>hM=v);
+chipGroup('hPeriod',v=>hP=v);
+
 function render(keepRates){
-  rSum();rBank();rDebt();rCry();
+  recordHist();
+  rSum();rHist();rBank();rDebt();rCry();
   if(!keepRates)R.forEach(r=>{$('r-'+r.k).value=S.rates[r.k]??''});
   save();
   const e=$('ein');if(e){e.focus();e.select()}
