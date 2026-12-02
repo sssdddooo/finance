@@ -1045,9 +1045,9 @@ if(!A||!app){
   if(lg){const c=lg.cloneNode(true);c.removeAttribute('role');$('authLogo').appendChild(c)}
   let mode='in',ref=null,email='',timer=null,pending=null;
   const hm=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
-  const ERR={'auth/invalid-email':'Почта написана с ошибкой.','auth/missing-email':'Впишите почту.','auth/user-not-found':'Аккаунт с такой почтой не найден.','auth/wrong-password':'Неверный пароль.','auth/invalid-credential':'Неверная почта или пароль.','auth/email-already-in-use':'Аккаунт с такой почтой уже есть. Откройте «Вход».','auth/weak-password':'Пароль слишком простой: нужно не меньше 6 символов.','auth/too-many-requests':'Слишком много попыток. Подождите несколько минут.','auth/network-request-failed':'Нет интернета. Проверьте связь и попробуйте снова.','auth/missing-password':'Впишите пароль.','auth/popup-closed-by-user':'Окно входа закрыто.','auth/cancelled-popup-request':'Окно входа закрыто.','auth/popup-blocked':'Safari не открыл окно Google. Попробуйте ещё раз или войдите по почте.','auth/operation-not-allowed':'Вход через Google ещё не включён в настройках Firebase.','auth/unauthorized-domain':'Сайт не добавлен в Authorized domains в Firebase.','auth/account-exists-with-different-credential':'Аккаунт с этой почтой уже есть. Войдите по почте и паролю, затем привяжите Google во вкладке «Ещё».','auth/credential-already-in-use':'Этот Google-аккаунт уже привязан к другому аккаунту приложения.','auth/provider-already-linked':'Google уже привязан.','auth/requires-recent-login':'Для этого нужно выйти и войти заново.'};
+  const ERR={'auth/invalid-email':'Почта написана с ошибкой.','auth/missing-email':'Впишите почту.','auth/user-not-found':'Аккаунт с такой почтой не найден.','auth/wrong-password':'Неверный пароль.','auth/invalid-credential':'Неверная почта или пароль.','auth/email-already-in-use':'Аккаунт с такой почтой уже есть. Откройте «Вход».','auth/weak-password':'Пароль слишком простой: нужно не меньше 6 символов.','auth/too-many-requests':'Слишком много попыток. Подождите несколько минут.','auth/network-request-failed':'Нет интернета. Проверьте связь и попробуйте снова.','auth/missing-password':'Впишите пароль.','auth/popup-closed-by-user':'Окно входа закрыто.','auth/cancelled-popup-request':'Окно входа закрыто.','auth/popup-blocked':'Safari не открыл окно Google. Попробуйте ещё раз или войдите по почте.','auth/operation-not-allowed':'Вход через Google ещё не включён в настройках Firebase.','auth/unauthorized-domain':'Сайт не добавлен в Authorized domains в Firebase.','auth/account-exists-with-different-credential':'Аккаунт с этой почтой уже есть. Войдите по почте и паролю, затем привяжите Google во вкладке «Ещё».','auth/credential-already-in-use':'Этот Google-аккаунт уже привязан к другому аккаунту приложения.','auth/provider-already-linked':'Google уже привязан.','auth/requires-recent-login':'Для этого нужно выйти и войти заново.','auth/invalid-login-credentials':'Неверная почта или пароль.','auth/user-disabled':'Этот аккаунт отключён.','auth/internal-error':'Сервер входа не ответил. Возможно, он недоступен без VPN: попробуйте с VPN.','auth/timeout':'Сервер входа не ответил вовремя. Попробуйте ещё раз или с VPN.','auth/web-storage-unsupported':'Браузер не даёт сохранить вход. Проверьте, что в Safari не отключены cookie.'};
   const msg=t=>{$('aMsg').textContent=t};
-  const errText=e=>ERR[e&&e.code]||'Что-то пошло не так. Попробуйте ещё раз.';
+  const errText=e=>ERR[e&&e.code]||'Что-то пошло не так. Попробуйте ещё раз.'+(e&&e.code?' Код: '+e.code:'');
   document.querySelectorAll('#aSeg button').forEach(b=>b.onclick=()=>{
     mode=b.dataset.v;document.querySelectorAll('#aSeg button').forEach(x=>x.classList.toggle('on',x===b));
     $('a-pass2box').hidden=mode!=='up';$('aBtn').textContent=mode==='up'?'Создать аккаунт':'Войти';
@@ -1068,13 +1068,15 @@ if(!A||!app){
     try{await Au.sendPasswordResetEmail(auth,em);msg('Письмо отправлено на '+em+'. Если его нет, проверьте папку «Спам».')}
     catch(err){msg(errText(err))}};
   const gp=new Au.GoogleAuthProvider();gp.setCustomParameters({prompt:'select_account'});
-  const standaloneNote=navigator.standalone?' В приложении с экрана «Домой» окно Google может не открыться: тогда входите по почте и паролю.':'';
+  const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  const standaloneNote='';
+  if(standalone){$('aGoogle').hidden=true;document.querySelector('#auth .or').hidden=true}
   $('aGoogle').onclick=async()=>{
     msg('Открываю окно Google…');
     try{await Au.signInWithPopup(auth,gp);msg('')}catch(err){msg(errText(err)+(err&&/popup/.test(err.code||'')?standaloneNote:''))}};
   const updLink=u=>{
     const g=u.providerData.some(p=>p.providerId==='google.com'),pw=u.providerData.some(p=>p.providerId==='password');
-    $('linkG').hidden=g;
+    $('linkG').hidden=g||standalone;
     $('accMsg').textContent='Способ входа: '+[pw&&'почта и пароль',g&&'Google'].filter(Boolean).join(' или ')+'.'};
   $('linkG').onclick=async()=>{
     $('accMsg').textContent='Открываю окно Google…';
